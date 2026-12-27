@@ -221,3 +221,80 @@ select,summary{cursor:pointer}
 .skeleton i:first-child{height:30px;width:30%}
 .skeleton i:nth-child(3){height:260px}
 @keyframes loading{to{opacity:.4}}
+
+
+@media(max-width:1120px){
+  main table :is(td,th){padding-inline:10px}
+  .metrics button{padding:16px}
+  .actions button{padding-inline:10px}
+}
+@media(max-width:1023px){
+  .rail{inset:auto 0 0;width:auto;background:white;padding:3px 0 env(safe-area-inset-bottom);border-top:1px solid var(--line);color:#54625b}
+  .rail :is(.brand,.shop,footer,small){display:none}
+  .rail nav{display:grid;grid-template-columns:repeat(5,1fr)}
+  .rail nav button{flex-direction:column;justify-content:center;padding:5px 0;gap:4px;font-size:11px}
+  .rail nav button[aria-current]{color:#13513c;background:#eef5ef}
+  .rail nav button:last-child{grid-column:3;grid-row:1}
+  .rail nav button:last-child svg{color:var(--color-forest)}
+}
+@media(max-width:850px){
+  .middle{grid-template-columns:minmax(0,1fr)}
+  .follow{grid-row:1}
+  .filters>div:first-child{max-width:none;flex-basis:100%}
+  .filters>div+div{justify-content:space-between;flex:1}
+  .metrics button{font-size:12px;padding:14px}
+}
+@media(max-width:767px){
+  .overview{gap:16px}
+  main h1{font-size:23px}
+  .heading{gap:16px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics button:nth-child(3){border-left:0}
+  .metrics button:nth-child(n+3){border-top:1px solid var(--line)}
+  .metrics strong{margin:3px 0}
+  .panel header{padding:0 14px}
+  .follow>div{margin:0 14px}
+  .actions{width:100%}
+  .actions button{flex:1;justify-content:center;white-space:nowrap}
+  .actions button:first-child{display:none}
+  .collections>.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .collections>.grid button{padding:10px 7px;overflow-wrap:anywhere}
+  .collections>.grid button>p:last-child{display:none}
+  .collections>.grid button>p{font-size:15px}
+  .collections>.grid button span{font-size:11px}
+  .collections>.grid button>div{flex-direction:column;align-items:flex-start}
+  .range{gap:8px;justify-content:space-between}
+  .history .range label{flex:1;align-items:stretch;flex-direction:column;gap:4px;min-width:121px}
+  .filters>div+div>div:first-child{flex-wrap:wrap}
+  .directory .filters button{padding-inline:5px;font-size:11px}
+  .plot{font-size:10px;gap:4px;margin-inline:10px}
+  .ticks{margin:-7px 0}
+  .bars span{white-space:normal;text-align:center;line-height:12px}
+  .latest table :is(th,td){padding-inline:8px;font-size:12px}
+  .latest td:first-child{max-width:32vw;overflow-wrap:anywhere}
+  :is(.account,.history,.collections) table,:is(.account,.history,.collections) tbody{display:block;width:100%}
+  :is(.account,.history,.collections) thead{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+  :is(.account,.history,.collections) tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:14px;gap:5px 10px;align-items:center}
+  :is(.account,.history,.collections) table tbody td{padding:0;white-space:normal;font-size:12px;overflow-wrap:anywhere;max-width:none}
+  :is(.account,.history,.collections) td:nth-child(even){text-align:right}
+  :is(.account,.history,.collections) td:last-child>div{justify-content:flex-end;flex-wrap:wrap}
+  .collections td:last-child{grid-column:1/-1;text-align:right}
+  .history td:nth-child(2),.account td:nth-child(2){grid-area:1/1;text-align:left;font-size:14px}
+  .history td:nth-child(6),.account td:nth-child(4){grid-area:1/2;font-size:14px}
+  .history td:first-child,.account td:first-child{grid-area:2/2;text-align:right}
+  .history td:nth-child(5)::before,.account td:nth-child(3)::before{content:'Due '}
+  .account td:nth-child(5){text-align:left}
+  .account td:nth-child(5)::before{content:'Balance '}
+  .collections section+section td:nth-child(3)::before{content:'Statement '}
+  [aria-modal] :is(input,textarea,select){font-size:16px;min-width:0}
+  [aria-modal] .p-5{padding:16px}
+}
+@media(max-width:380px){
+  .actions button{font-size:12px;gap:4px;padding-inline:5px}
+  .metrics button{padding:10px}
+  .metrics small{font-size:11px}
+  .rail nav button{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
