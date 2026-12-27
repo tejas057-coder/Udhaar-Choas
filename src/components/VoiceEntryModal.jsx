@@ -1,3 +1,5 @@
+import {Button} from './UI';
+import {Waveform} from './UI';
 import { useState, useEffect, useRef } from 'react';
 import { Mic, Square, AlertCircle, ArrowRight, RotateCcw, Users } from 'lucide-react';
 import Modal from './Modal';
@@ -288,29 +290,29 @@ export default function VoiceEntryModal({
           {/* Language selector */}
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-[#646B66]">Recognition Language</span>
-            <div className="flex rounded-md border border-[#E5E2DC] bg-[#F7F6F2] p-0.5 text-xs">
-              <button
+            <div className="flex rounded-md border border-[#DDE3D9] bg-[#F5F6F1] p-0.5 text-xs">
+              <Button
                 type="button"
                 onClick={() => setLang('hi-IN')}
                 className={`rounded px-2.5 py-1 font-medium transition-colors ${
                   lang === 'hi-IN'
-                    ? 'bg-white text-[#1E4D3B] shadow-xs'
-                    : 'text-[#646B66] hover:text-[#1F2421]'
+                    ? 'bg-white text-[#214F38] shadow-xs'
+                    : 'text-[#646B66] hover:text-[#1C2923]'
                 }`}
               >
                 Hindi / Hinglish
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setLang('en-IN')}
                 className={`rounded px-2.5 py-1 font-medium transition-colors ${
                   lang === 'en-IN'
-                    ? 'bg-white text-[#1E4D3B] shadow-xs'
-                    : 'text-[#646B66] hover:text-[#1F2421]'
+                    ? 'bg-white text-[#214F38] shadow-xs'
+                    : 'text-[#646B66] hover:text-[#1C2923]'
                 }`}
               >
                 English (IN)
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -321,27 +323,27 @@ export default function VoiceEntryModal({
                 <p>
                   Your browser does not support the Web Speech API. Type a command below or switch to manual entry.
                 </p>
-                <button
+                <Button
                   type="button"
                   onClick={handleManualFallback}
                   className="mt-1.5 font-semibold underline hover:text-[#78460C]"
                 >
                   Open manual entry form
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
           {/* Microphone area */}
-          <div className="flex flex-col items-center justify-center rounded-lg border border-[#ECEAE4] bg-[#F7F6F2] px-4 py-5 text-center">
-            <button
+          <div className="flex flex-col items-center justify-center rounded-lg border border-[#E9EDE6] bg-[#F5F6F1] px-4 py-5 text-center">
+            <Button
               type="button"
               onClick={isListening ? stopListening : handleStartListening}
               disabled={!supported}
               className={`flex h-16 w-16 items-center justify-center rounded-full border-4 transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                 isListening
                   ? 'border-[#FECDCA] bg-[#B42318] text-white'
-                  : 'border-[#DDE9E3] bg-[#1E4D3B] text-white hover:bg-[#163A2C]'
+                  : 'border-[#DDE9E3] bg-[#214F38] text-white hover:bg-[#102C24]'
               }`}
               aria-label={isListening ? 'Stop recording' : 'Start recording'}
             >
@@ -350,10 +352,8 @@ export default function VoiceEntryModal({
               ) : (
                 <Mic className="h-8 w-8" />
               )}
-            </button>
-            <div aria-hidden="true" className={isListening?'wave recording':'wave'}>
-              {Array.from({length:41},(_,i)=><i key={i} style={{animationDelay:-i*0.37+'s',height:4+Math.abs(Math.sin(i*2.4))*19+'px'}}/>)}
-            </div>
+            </Button>
+            <Waveform listening={isListening}/>
             <p aria-live="polite" className="text-sm font-medium">
               {isListening ? 'Listening… Tap to stop' : 'Tap microphone to speak'}
             </p>
@@ -362,7 +362,7 @@ export default function VoiceEntryModal({
             </p>
 
             {transcript && (
-              <div className="mt-4 w-full rounded-md border border-[#E5E2DC] bg-white px-3.5 py-2.5 text-left text-sm text-[#1F2421]">
+              <div className="mt-4 w-full rounded-md border border-[#DDE3D9] bg-white px-3.5 py-2.5 text-left text-sm text-[#1C2923]">
                 {transcript}
               </div>
             )}
@@ -371,13 +371,13 @@ export default function VoiceEntryModal({
               <div className="mt-3 w-full rounded-md border border-[#FECDCA] bg-[#FEF3F2] px-3 py-2.5 text-left text-xs text-[#B42318]">
                 <p>{speechError}</p>
                 {permissionDenied && (
-                  <button
+                  <Button
                     type="button"
                     onClick={handleManualFallback}
                     className="mt-1.5 font-semibold underline"
                   >
                     Switch to manual entry
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -404,72 +404,72 @@ export default function VoiceEntryModal({
                   }
                 }}
                 placeholder="Rahul ke naam par 500 rupaye udhaar add karo"
-                className="flex-1 rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#1F2421] outline-none placeholder:text-[#9AA09C] focus:border-[#1E4D3B]"
+                className="flex-1 rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-sm text-[#1C2923] outline-none placeholder:text-[#9AA09C] focus:border-[#214F38]"
               />
-              <button
+              <Button
                 type="button"
                 disabled={!transcript.trim()}
                 onClick={() => applyParsedTranscript(transcript)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#163A2C] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#102C24] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Parse
+                Review
                 <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* Sample chips */}
-          <div>
-            <p className="text-xs font-medium text-[#646B66]">Try a sample command</p>
+          <details>
+            <summary className="text-xs font-medium text-[#646B66]">Try a sample command</summary>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {SAMPLE_COMMANDS.map((cmd) => (
-                <button
+                <Button
                   key={cmd}
                   type="button"
                   onClick={() => applyParsedTranscript(cmd)}
-                  className="rounded border border-[#E5E2DC] bg-white px-2.5 py-1 text-left text-xs text-[#1F2421] transition-colors hover:border-[#1E4D3B] hover:bg-[#EDF3F0]"
+                  className="rounded border border-[#DDE3D9] bg-white px-2.5 py-1 text-left text-xs text-[#1C2923] transition-colors hover:border-[#214F38] hover:bg-[#EDF4E8]"
                 >
                   “{cmd}”
-                </button>
+                </Button>
               ))}
             </div>
-          </div>
+          </details>
 
-          <div className="flex items-center justify-between border-t border-[#ECEAE4] pt-4">
-            <button
+          <div className="flex items-center justify-between border-t border-[#E9EDE6] pt-4">
+            <Button
               type="button"
               onClick={handleManualFallback}
-              className="text-xs font-medium text-[#1E4D3B] hover:underline"
+              className="text-xs font-medium text-[#214F38] hover:underline"
             >
               Use manual entry instead
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[#E5E2DC] bg-white px-4 py-2 text-sm font-medium text-[#1F2421] hover:bg-[#F7F6F2]"
+              className="rounded-md border border-[#DDE3D9] bg-white px-4 py-2 text-sm font-medium text-[#1C2923] hover:bg-[#F5F6F1]"
             >
               Close
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <form onSubmit={handleConfirmSave} className="space-y-4" noValidate>
           {/* Heard transcript box */}
-          <div className="rounded-md border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5">
+          <div className="rounded-md border border-[#E9EDE6] bg-[#F5F6F1] px-3.5 py-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-wider text-[#646B66]">
                 Recognized Command
               </span>
-              <button
+              <Button
                 type="button"
                 onClick={() => setStep('record')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#1E4D3B] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#214F38] hover:underline"
               >
                 <RotateCcw className="h-3 w-3" />
                 Speak again
-              </button>
+              </Button>
             </div>
-            <p className="mt-1 text-sm text-[#1F2421]">“{transcript}”</p>
+            <p className="mt-1 text-sm text-[#1C2923]">“{transcript}”</p>
           </div>
 
           {/* Parse warnings/notes */}
@@ -488,8 +488,8 @@ export default function VoiceEntryModal({
 
           {/* Disambiguation for similar customer names */}
           {candidateCustomers.length > 1 && customerMode === 'existing' && (
-            <div className="rounded-md border border-[#C9DDD4] bg-[#EDF3F0] p-3">
-              <p className="flex items-center gap-1.5 text-xs font-medium text-[#1E4D3B]">
+            <div className="rounded-md border border-[#C9DDD4] bg-[#EDF4E8] p-3">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-[#214F38]">
                 <Users className="h-3.5 w-3.5" />
                 Similar customers found — select one:
               </p>
@@ -497,7 +497,7 @@ export default function VoiceEntryModal({
                 {candidateCustomers.map((cand) => {
                   const selected = customerId === cand.id;
                   return (
-                    <button
+                    <Button
                       key={cand.id}
                       type="button"
                       onClick={() => {
@@ -506,16 +506,16 @@ export default function VoiceEntryModal({
                       }}
                       className={`rounded-md border px-3 py-2 text-left text-xs transition-colors ${
                         selected
-                          ? 'border-[#1E4D3B] bg-white font-medium text-[#1F2421]'
+                          ? 'border-[#214F38] bg-white font-medium text-[#1C2923]'
                           : 'border-[#C9DDD4] bg-white/70 text-[#555B57] hover:bg-white'
                       }`}
                     >
-                      <p className="truncate font-medium text-[#1F2421]">{cand.name}</p>
+                      <p className="truncate font-medium text-[#1C2923]">{cand.name}</p>
                       <p className="mt-0.5 text-[11px] text-[#646B66] tabular-nums">
                         {cand.phone ? formatPhoneDisplay(cand.phone) : 'No phone'}
                         {cand.balance > 0 ? ` • Due ${formatINR(cand.balance)}` : ''}
                       </p>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -523,59 +523,59 @@ export default function VoiceEntryModal({
           )}
 
           {/* Transaction Type */}
-          <div className="grid grid-cols-2 rounded-md border border-[#E5E2DC] bg-[#F7F6F2] p-1">
-            <button
+          <div className="grid grid-cols-2 rounded-md border border-[#DDE3D9] bg-[#F5F6F1] p-1">
+            <Button
               type="button"
               onClick={() => setType('udhaar')}
               className={`rounded py-1.5 text-sm font-medium transition-colors ${
                 type === 'udhaar'
                   ? 'bg-white text-[#B42318] shadow-xs'
-                  : 'text-[#646B66] hover:text-[#1F2421]'
+                  : 'text-[#646B66] hover:text-[#1C2923]'
               }`}
             >
               Udhaar (Debit)
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setType('payment')}
               className={`rounded py-1.5 text-sm font-medium transition-colors ${
                 type === 'payment'
-                  ? 'bg-white text-[#1E4D3B] shadow-xs'
-                  : 'text-[#646B66] hover:text-[#1F2421]'
+                  ? 'bg-white text-[#214F38] shadow-xs'
+                  : 'text-[#646B66] hover:text-[#1C2923]'
               }`}
             >
               Payment (Credit)
-            </button>
+            </Button>
           </div>
 
           {/* Customer matching */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-[#1F2421]">Customer</label>
+              <label className="text-sm font-medium text-[#1C2923]">Customer</label>
               <div className="flex gap-2 text-xs">
-                <button
+                <Button
                   type="button"
                   onClick={() => setCustomerMode('existing')}
                   className={`font-medium ${
                     customerMode === 'existing'
-                      ? 'text-[#1E4D3B] underline'
-                      : 'text-[#646B66] hover:text-[#1F2421]'
+                      ? 'text-[#214F38] underline'
+                      : 'text-[#646B66] hover:text-[#1C2923]'
                   }`}
                 >
                   Existing
-                </button>
+                </Button>
                 <span className="text-[#D5D1C8]">|</span>
-                <button
+                <Button
                   type="button"
                   onClick={() => setCustomerMode('new')}
                   className={`font-medium ${
                     customerMode === 'new'
-                      ? 'text-[#1E4D3B] underline'
-                      : 'text-[#646B66] hover:text-[#1F2421]'
+                      ? 'text-[#214F38] underline'
+                      : 'text-[#646B66] hover:text-[#1C2923]'
                   }`}
                 >
                   Create New
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -587,8 +587,8 @@ export default function VoiceEntryModal({
                     setCustomerId(e.target.value);
                     setFormErrors((prev) => ({ ...prev, customerId: '' }));
                   }}
-                  className={`w-full rounded-md border px-3 py-2 text-sm text-[#1F2421] outline-none focus:border-[#1E4D3B] ${
-                    formErrors.customerId ? 'border-[#B42318]' : 'border-[#E5E2DC]'
+                  className={`w-full rounded-md border px-3 py-2 text-sm text-[#1C2923] outline-none focus:border-[#214F38] ${
+                    formErrors.customerId ? 'border-[#B42318]' : 'border-[#DDE3D9]'
                   }`}
                 >
                   <option value="">Select customer…</option>
@@ -614,8 +614,8 @@ export default function VoiceEntryModal({
                       setFormErrors((prev) => ({ ...prev, newCustomerName: '' }));
                     }}
                     placeholder="New customer name"
-                    className={`w-full rounded-md border px-3 py-2 text-sm text-[#1F2421] outline-none focus:border-[#1E4D3B] ${
-                      formErrors.newCustomerName ? 'border-[#B42318]' : 'border-[#E5E2DC]'
+                    className={`w-full rounded-md border px-3 py-2 text-sm text-[#1C2923] outline-none focus:border-[#214F38] ${
+                      formErrors.newCustomerName ? 'border-[#B42318]' : 'border-[#DDE3D9]'
                     }`}
                   />
                   {formErrors.newCustomerName && (
@@ -632,8 +632,8 @@ export default function VoiceEntryModal({
                       setFormErrors((prev) => ({ ...prev, newCustomerPhone: '' }));
                     }}
                     placeholder="Mobile (optional)"
-                    className={`w-full rounded-md border px-3 py-2 text-sm text-[#1F2421] outline-none focus:border-[#1E4D3B] ${
-                      formErrors.newCustomerPhone ? 'border-[#B42318]' : 'border-[#E5E2DC]'
+                    className={`w-full rounded-md border px-3 py-2 text-sm text-[#1C2923] outline-none focus:border-[#214F38] ${
+                      formErrors.newCustomerPhone ? 'border-[#B42318]' : 'border-[#DDE3D9]'
                     }`}
                   />
                   {formErrors.newCustomerPhone && (
@@ -646,7 +646,7 @@ export default function VoiceEntryModal({
 
           {/* Amount */}
           <div>
-            <label htmlFor="voice-amount" className="block text-sm font-medium text-[#1F2421]">
+            <label htmlFor="voice-amount" className="block text-sm font-medium text-[#1C2923]">
               Amount (INR) <span className="text-[#B42318]">*</span>
             </label>
             <div className="relative mt-1.5">
@@ -663,8 +663,8 @@ export default function VoiceEntryModal({
                   setAmount(e.target.value);
                   setFormErrors((prev) => ({ ...prev, amount: '' }));
                 }}
-                className={`w-full rounded-md border py-2 pl-7 pr-3 text-base font-medium text-[#1F2421] tabular-nums outline-none focus:border-[#1E4D3B] ${
-                  formErrors.amount ? 'border-[#B42318]' : 'border-[#E5E2DC]'
+                className={`w-full rounded-md border py-2 pl-7 pr-3 text-base font-medium text-[#1C2923] tabular-nums outline-none focus:border-[#214F38] ${
+                  formErrors.amount ? 'border-[#B42318]' : 'border-[#DDE3D9]'
                 }`}
               />
             </div>
@@ -684,7 +684,7 @@ export default function VoiceEntryModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#E5E2DC] px-3 py-2 text-sm text-[#1F2421] outline-none focus:border-[#1E4D3B]"
+                className="mt-1 w-full rounded-md border border-[#DDE3D9] px-3 py-2 text-sm text-[#1C2923] outline-none focus:border-[#214F38]"
               />
             </div>
             {type === 'udhaar' && (
@@ -697,7 +697,7 @@ export default function VoiceEntryModal({
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-[#E5E2DC] px-3 py-2 text-sm text-[#1F2421] outline-none focus:border-[#1E4D3B]"
+                  className="mt-1 w-full rounded-md border border-[#DDE3D9] px-3 py-2 text-sm text-[#1C2923] outline-none focus:border-[#214F38]"
                 />
                 {formErrors.dueDate && (
                   <p className="mt-1 text-xs text-[#B42318]">{formErrors.dueDate}</p>
@@ -716,28 +716,28 @@ export default function VoiceEntryModal({
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E5E2DC] px-3 py-2 text-sm text-[#1F2421] outline-none focus:border-[#1E4D3B]"
+              className="mt-1 w-full rounded-md border border-[#DDE3D9] px-3 py-2 text-sm text-[#1C2923] outline-none focus:border-[#214F38]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#ECEAE4] pt-4">
-            <button
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#E9EDE6] pt-4">
+            <Button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[#E5E2DC] bg-white px-4 py-2 text-sm font-medium text-[#1F2421] hover:bg-[#F7F6F2]"
+              className="rounded-md border border-[#DDE3D9] bg-white px-4 py-2 text-sm font-medium text-[#1C2923] hover:bg-[#F5F6F1]"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               className={`rounded-md px-4 py-2 text-sm font-medium text-white transition-colors ${
                 type === 'udhaar'
                   ? 'bg-[#B42318] hover:bg-[#931C13]'
-                  : 'bg-[#1E4D3B] hover:bg-[#163A2C]'
+                  : 'bg-[#214F38] hover:bg-[#102C24]'
               }`}
             >
               Confirm & Save
-            </button>
+            </Button>
           </div>
         </form>
       )}

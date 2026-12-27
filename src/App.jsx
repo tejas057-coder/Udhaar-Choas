@@ -1,3 +1,6 @@
+import LedgerChat from './components/LedgerChat';
+import {motion} from 'framer-motion';
+import {Skeleton} from './components/UI';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Settings, BookOpen, Plus, RefreshCw, AlertCircle } from 'lucide-react';
 import Sidebar from './components/Sidebar';
@@ -16,11 +19,13 @@ import Toast from './components/Toast';
 import { api } from './utils/api';
 import { computeCustomerSummary, computeDashboardStats } from './utils/ledger';
 import { formatINR } from './utils/format';
+import AuthPanel from './components/AuthPanel';
 
 export default function App() {
   const [store, setStore] = useState(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
+  const [authenticated, setAuthenticated] = useState(Boolean(localStorage.getItem('udhaarease_auth_token')));
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
 
@@ -40,6 +45,7 @@ export default function App() {
   const [confirmState, setConfirmState] = useState(null);
   const [toast, setToast] = useState(null);
 
+  const dismissToast = useCallback(()=>setToast(null),[]);
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
   };
@@ -58,8 +64,16 @@ export default function App() {
         customers: data.customers || [],
         transactions: data.transactions || [],
         reminderHistory: data.reminderHistory || [],
+        shop: data.shop || null,
       });
     } catch (err) {
+      if (err.status === 401) {
+        api.logout();
+        setAuthenticated(false);
+        setStore(null);
+        setLoading(false);
+        return;
+      }
       setApiError(
         err.message ||
           'Cannot connect to the UdhaarEase backend API. Make sure .env has a valid MONGODB_URI and run "npm run server".'
@@ -70,14 +84,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadFromServer();
-  }, [loadFromServer]);
+    if (authenticated) loadFromServer();
+    else setLoading(false);
+  }, [loadFromServer, authenticated]);
 
   // Derived summaries (computed dynamically from MongoDB records)
   const customerSummaries = useMemo(() => {
     if (!store) return [];
     return store.customers.map((c) => computeCustomerSummary(c, store.transactions));
-  }, [store]);
+  }, [store?.customers, store?.transactions]);
 
   const customerMap = useMemo(() => {
     const map = {};
@@ -100,7 +115,7 @@ export default function App() {
       };
     }
     return computeDashboardStats(customerSummaries, store.transactions);
-  }, [store, customerSummaries]);
+  }, [store?.transactions, customerSummaries]);
 
   const recentTransactions = useMemo(() => {
     if (!store) return [];
@@ -111,7 +126,7 @@ export default function App() {
         return (b.createdAt || '').localeCompare(a.createdAt || '');
       })
       .slice(0, 7);
-  }, [store]);
+  }, [store?.transactions]);
 
   const priorityCustomers = useMemo(() => {
     return customerSummaries
@@ -211,6 +226,7 @@ export default function App() {
       );
     } catch (err) {
       showToast(err.message || 'Failed to save transaction', 'error');
+      return false;
     }
   };
 
@@ -354,19 +370,21 @@ export default function App() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-[#646B66]">
-        <div className="skeleton" role="status" aria-label="Loading ledger"><i/><i/><i/><i/></div>
+        <Skeleton/>
       </div>
     );
   }
 
+  if (!authenticated) return <AuthPanel onAuthenticated={() => { setAuthenticated(true); setLoading(true); }} />;
+
   if (apiError || !store) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
-        <div className="w-full max-w-md rounded-lg border border-[#E5E2DC] bg-white p-6">
+        <div className="w-full max-w-md rounded-lg border border-[#DDE3D9] bg-white p-6">
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#B42318]" />
             <div>
-              <h1 className="text-base font-semibold text-[#1F2421]">
+              <h1 className="text-base font-semibold text-[#1C2923]">
                 Couldn’t load your ledger
               </h1>
               <p className="mt-2 text-sm">Check your connection and try again.</p>
@@ -374,7 +392,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={loadFromServer}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#163A2C]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#102C24]"
               >
                 <RefreshCw className="h-4 w-4" />
                 Retry Connection
@@ -387,7 +405,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-canvas text-[#1F2421]">
+    <div className="min-h-screen overflow-x-hidden bg-canvas text-[#1C2923]">
       <Sidebar
         activeTab={activeTab}
         onNavigate={handleNavigate}
@@ -398,15 +416,16 @@ export default function App() {
         onEditShopName={() => setSettingsOpen(true)}
 
       />
+      <button type="button" onClick={() => { api.logout(); setStore(null); setAuthenticated(false); }} className="fixed right-4 top-3 z-30 rounded-md border border-[#DDE3D9] bg-white px-3 py-1.5 text-xs font-medium text-[#214F38] shadow-sm">Sign out</button>
 
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#E5E2DC] bg-white px-4 py-2.5 lg:hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#DDE3D9] bg-white pl-12 pr-3 py-2.5 lg:hidden">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#1E4D3B] text-white">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#214F38] text-white">
             <BookOpen className="h-3.5 w-3.5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-none text-[#1F2421]">UdhaarEase</p>
+            <p className="truncate text-sm font-semibold leading-none text-[#1C2923]">UdhaarEase</p>
             <p className="mt-0.5 truncate text-[11px] text-[#646B66]">{store.shopName}</p>
           </div>
         </div>
@@ -415,7 +434,7 @@ export default function App() {
           onClick={() =>
             setTxnModalState({ isOpen: true, type: 'udhaar', customerId: selectedCustomerId || '' })
           }
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-[#1E4D3B] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#163A2C]"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-[#214F38] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#102C24]"
         >
           <Plus className="h-3.5 w-3.5" />
           Udhaar
@@ -425,9 +444,9 @@ export default function App() {
 
       {/* Main Content */}
       <main className="pb-24 lg:pb-10 lg:pl-56">
-        <div className="mx-auto max-w-[1360px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+        <motion.div key={activeTab+(selectedCustomer?.id||'')} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.2}} className="mx-auto max-w-[1360px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           {activeTab === 'dashboard' && (
-            <DashboardView transactions={store.transactions}
+            <DashboardView transactions={store.transactions} remainingTrialDays={store.shop?.remainingTrialDays}
               stats={stats}
               recentTransactions={recentTransactions}
               priorityCustomers={priorityCustomers}
@@ -509,9 +528,11 @@ export default function App() {
               onSelectCustomer={handleSelectCustomer}
             />
           )}
-        </div>
+        </motion.div>
       </main>
 
+      <LedgerChat language={store.shopProfile?.defaultLanguage} onTransaction={handleSaveTransaction}
+        onReminder={handleSendEmailReminder} onSnapshot={data=>setStore(previous=>({...previous,...data,shopName:data.shopProfile?.name||previous.shopName}))}/>
       {/* Modals */}
       <CustomerModal
         isOpen={customerModalOpen}
@@ -577,7 +598,7 @@ export default function App() {
         onCancel={() => setConfirmState(null)}
       />
 
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

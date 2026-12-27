@@ -1,4 +1,5 @@
-import {downloadStatementPDF} from '../utils/pdfGenerator';
+import {Button, Table} from './UI';
+import {downloadStatementPDF} from './pdfDownloads';
 import {generateStatementNumber} from '../utils/ledger';
 import { useState, useMemo } from 'react';
 import { Mail, ArrowDownLeft, CheckCircle2 } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function RecoveryView({
   return (
     <div className="collections space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[#1F2421]">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1C2923]">
           Collections
         </h1>
         <p className="mt-0.5 text-sm text-[#646B66]">
@@ -55,13 +56,13 @@ export default function RecoveryView({
 
       {/* Priority Summary Cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <button
+        <Button
           type="button"
           onClick={() => setPriorityFilter(priorityFilter === 'high' ? 'all' : 'high')}
           className={`rounded-lg border p-4 text-left transition-colors ${
             priorityFilter === 'high'
               ? 'border-[#B42318] bg-[#FEF3F2]'
-              : 'border-[#E5E2DC] bg-white hover:border-[#FECDCA]'
+              : 'border-[#DDE3D9] bg-white hover:border-[#FECDCA]'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -72,21 +73,21 @@ export default function RecoveryView({
               {groups.high.count} customer{groups.high.count === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="mt-2 text-xl font-semibold text-[#1F2421] tabular-nums">
+          <p className="mt-2 text-xl font-semibold text-[#1C2923] tabular-nums">
             {formatINR(groups.high.amount)}
           </p>
           <p className="mt-1 text-xs text-[#646B66]">
             15+ days late, 7+ days & ₹2k+, or overdue ₹5k+
           </p>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
           onClick={() => setPriorityFilter(priorityFilter === 'medium' ? 'all' : 'medium')}
           className={`rounded-lg border p-4 text-left transition-colors ${
             priorityFilter === 'medium'
               ? 'border-[#9A5B13] bg-[#FEF7EC]'
-              : 'border-[#E5E2DC] bg-white hover:border-[#FDE4B8]'
+              : 'border-[#DDE3D9] bg-white hover:border-[#FDE4B8]'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -97,21 +98,21 @@ export default function RecoveryView({
               {groups.medium.count} customer{groups.medium.count === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="mt-2 text-xl font-semibold text-[#1F2421] tabular-nums">
+          <p className="mt-2 text-xl font-semibold text-[#1C2923] tabular-nums">
             {formatINR(groups.medium.amount)}
           </p>
           <p className="mt-1 text-xs text-[#646B66]">
             1–14 days late, or ₹1.5k+ due within 3 days
           </p>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
           onClick={() => setPriorityFilter(priorityFilter === 'low' ? 'all' : 'low')}
           className={`rounded-lg border p-4 text-left transition-colors ${
             priorityFilter === 'low'
-              ? 'border-[#1E4D3B] bg-[#EDF3F0]'
-              : 'border-[#E5E2DC] bg-white hover:border-[#C9DDD4]'
+              ? 'border-[#214F38] bg-[#EDF4E8]'
+              : 'border-[#DDE3D9] bg-white hover:border-[#C9DDD4]'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -122,13 +123,13 @@ export default function RecoveryView({
               {groups.low.count} customer{groups.low.count === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="mt-2 text-xl font-semibold text-[#1F2421] tabular-nums">
+          <p className="mt-2 text-xl font-semibold text-[#1C2923] tabular-nums">
             {formatINR(groups.low.amount)}
           </p>
           <p className="mt-1 text-xs text-[#646B66]">
             Not yet overdue — gentle follow-up
           </p>
-        </button>
+        </Button>
       </div>
 
       <div className="range">
@@ -139,28 +140,28 @@ export default function RecoveryView({
         </select>
         {pdfError && <p role="alert" className="text-overdue">{pdfError}</p>}
       </div>
-      <section className="overflow-hidden rounded-lg border border-[#E5E2DC] bg-white">
-        <div className="flex items-center justify-between border-b border-[#ECEAE4] px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-[#1F2421]">
+      <section className="overflow-hidden rounded-lg border border-[#DDE3D9] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E9EDE6] px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-[#1C2923]">
             {priorityFilter === 'all'
               ? `Collection queue (${visibleCustomers.length})`
               : `${priorityFilter.charAt(0).toUpperCase() + priorityFilter.slice(1)} Priority (${visibleCustomers.length})`}
           </h2>
           {priorityFilter !== 'all' && (
-            <button
+            <Button
               type="button"
               onClick={() => setPriorityFilter('all')}
-              className="text-xs font-medium text-[#1E4D3B] hover:underline"
+              className="text-xs font-medium text-[#214F38] hover:underline"
             >
               Show all
-            </button>
+            </Button>
           )}
         </div>
 
         {visibleCustomers.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <CheckCircle2 className="mx-auto h-8 w-8 text-[#1E4D3B]" />
-            <p className="mt-2 text-sm font-medium text-[#1F2421]">
+            <CheckCircle2 className="mx-auto h-8 w-8 text-[#214F38]" />
+            <p className="mt-2 text-sm font-medium text-[#1C2923]">
               Nothing in this queue
             </p>
             <p className="mt-1 text-xs text-[#646B66]">
@@ -169,9 +170,9 @@ export default function RecoveryView({
           </div>
         ) : (
           <div className="overflow-x-auto clean-scroll">
-            <table className="w-full text-left text-sm">
+            <Table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#ECEAE4] bg-[#FAF9F6] text-xs font-medium text-[#646B66]">
+                <tr className="border-b border-[#E9EDE6] bg-[#F7F9F5] text-xs font-medium text-[#646B66]">
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-4 py-3">Priority & Reason</th>
                   <th className="hidden px-4 py-3 sm:table-cell">Due Status</th>
@@ -179,7 +180,7 @@ export default function RecoveryView({
                   <th className="px-5 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECEAE4]">
+              <tbody className="divide-y divide-[#E9EDE6]">
                 {visibleCustomers.map((c) => {
                   const dotClass =
                     c.priority === 'high'
@@ -195,15 +196,15 @@ export default function RecoveryView({
                       : 'text-[#4B5563]';
 
                   return (
-                    <tr key={c.id} className="hover:bg-[#FAF9F6]">
+                    <tr key={c.id} className="hover:bg-[#F7F9F5]">
                       <td className="px-5 py-3">
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onSelectCustomer(c.id)}
-                          className="font-medium text-[#1F2421] hover:text-[#1E4D3B] hover:underline"
+                          className="font-medium text-[#1C2923] hover:text-[#214F38] hover:underline"
                         >
                           {c.name}
-                        </button>
+                        </Button>
                         <p className="text-xs text-[#646B66]">
                           {c.email || 'No email address'}
                         </p>
@@ -217,7 +218,7 @@ export default function RecoveryView({
                         </span>
                         <p className="mt-0.5 text-xs text-[#646B66]">{c.priorityReason}</p>
                       </td>
-                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-xs sm:table-cell">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs sm:table-cell">
                         {c.maxOverdueDays > 0 ? (
                           <span className="font-medium text-[#B42318]">
                             {c.maxOverdueDays} day{c.maxOverdueDays === 1 ? '' : 's'} overdue
@@ -235,54 +236,54 @@ export default function RecoveryView({
                           </p>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-[#1F2421] tabular-nums">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-[#1C2923] tabular-nums">
                         {formatINR(c.balance)}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-2">
-                          <button
+                          <Button
                             type="button"
                             onClick={() => onOpenRecordPayment(c.id)}
-                            className="hidden items-center gap-1 rounded-md border border-[#E5E2DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2421] hover:bg-[#F7F6F2] sm:inline-flex"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#DDE3D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C2923] hover:bg-[#F5F6F1] sm:inline-flex"
                           >
-                            <ArrowDownLeft className="h-3.5 w-3.5 text-[#1E4D3B]" />
+                            <ArrowDownLeft className="h-3.5 w-3.5 text-[#214F38]" />
                             Payment
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
                             onClick={() => onOpenReminder(c)}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#163A2C]"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#102C24]"
                           >
                             <Mail className="h-3.5 w-3.5" />
                             Email
-                          </button><button className="pdf" title="Download statement PDF" onClick={async()=>{
+                          </Button><Button className="pdf" title="Download statement PDF" onClick={async()=>{
                             setPdfError('');
                             try {await downloadStatementPDF({customer:c,shopProfile,statementNumber:generateStatementNumber(c.id)})}
                             catch {setPdfError('Could not download the statement. Try again.')}
-                          }}>PDF</button>
+                          }}>PDF</Button>
                         </div>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
         )}
       </section>
 
       {/* Reminder Delivery History */}
       {reminderHistory.length > 0 && (
-        <section className="overflow-hidden rounded-lg border border-[#E5E2DC] bg-white">
-          <div className="border-b border-[#ECEAE4] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[#1F2421]">
+        <section className="overflow-hidden rounded-lg border border-[#DDE3D9] bg-white">
+          <div className="border-b border-[#E9EDE6] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[#1C2923]">
               Reminder History ({reminderHistory.length})
             </h2>
           </div>
           <div className="overflow-x-auto clean-scroll">
-            <table className="w-full text-left text-sm">
+            <Table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#ECEAE4] bg-[#FAF9F6] text-xs font-medium text-[#646B66]">
+                <tr className="border-b border-[#E9EDE6] bg-[#F7F9F5] text-xs font-medium text-[#646B66]">
                   <th className="px-5 py-2.5">Date</th>
                   <th className="px-4 py-2.5">Customer</th>
                   <th className="hidden px-4 py-2.5 sm:table-cell">Statement #</th>
@@ -290,7 +291,7 @@ export default function RecoveryView({
                   <th className="px-5 py-2.5 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECEAE4]">
+              <tbody className="divide-y divide-[#E9EDE6]">
                 {[...reminderHistory].reverse().slice(0, 10).map((entry) => {
                   const statusLabel =
                     entry.status === 'sent'
@@ -304,14 +305,14 @@ export default function RecoveryView({
                     entry.status === 'failed' || entry.status === 'skipped_no_email'
                       ? 'text-[#B42318]'
                       : entry.status === 'sent'
-                      ? 'text-[#1E4D3B]'
+                      ? 'text-[#214F38]'
                       : 'text-[#646B66]';
                   return (
-                    <tr key={entry.id} className="hover:bg-[#FAF9F6]">
+                    <tr key={entry.id} className="hover:bg-[#F7F9F5]">
                       <td className="whitespace-nowrap px-5 py-2.5 text-xs text-[#646B66]">
                         {formatShortDate(entry.date)}
                       </td>
-                      <td className="px-4 py-2.5 text-xs font-medium text-[#1F2421]">
+                      <td className="px-4 py-2.5 text-xs font-medium text-[#1C2923]">
                         {entry.customerName}
                         {entry.customerEmail && (
                           <p className="font-normal text-[11px] text-[#646B66]">
@@ -319,7 +320,7 @@ export default function RecoveryView({
                           </p>
                         )}
                       </td>
-                      <td className="hidden whitespace-nowrap px-4 py-2.5 font-mono text-[11px] text-[#646B66] sm:table-cell">
+                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11px] text-[#646B66] sm:table-cell">
                         {entry.statementNumber}
                       </td>
                       <td
@@ -328,14 +329,14 @@ export default function RecoveryView({
                       >
                         {statusLabel}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-2.5 text-right text-xs font-medium text-[#1F2421] tabular-nums">
+                      <td className="whitespace-nowrap px-5 py-2.5 text-right text-xs font-medium text-[#1C2923] tabular-nums">
                         {formatINR(entry.amountDue)}
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
         </section>
       )}

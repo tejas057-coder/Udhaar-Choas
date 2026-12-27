@@ -1,3 +1,4 @@
+import {Button} from './UI';
 import { useState, useEffect } from 'react';
 import Modal from './Modal';
 import { addDaysISO, formatINR, todayISO } from '../utils/format';
@@ -89,52 +90,52 @@ export default function TransactionModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {/* Type Toggle */}
-        <div className="grid grid-cols-2 rounded-md border border-[#E5E2DC] bg-[#F7F6F2] p-1">
-          <button
+        <div className="grid grid-cols-2 rounded-md border border-[#DDE3D9] bg-[#F5F6F1] p-1">
+          <Button
             type="button"
             onClick={() => setType('udhaar')}
             className={`rounded py-1.5 text-sm font-medium transition-colors ${
               type === 'udhaar'
                 ? 'bg-white text-[#B42318] shadow-xs'
-                : 'text-[#646B66] hover:text-[#1F2421]'
+                : 'text-[#646B66] hover:text-[#1C2923]'
             }`}
           >
             Give Udhaar
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => setType('payment')}
             className={`rounded py-1.5 text-sm font-medium transition-colors ${
               type === 'payment'
-                ? 'bg-white text-[#1E4D3B] shadow-xs'
-                : 'text-[#646B66] hover:text-[#1F2421]'
+                ? 'bg-white text-[#214F38] shadow-xs'
+                : 'text-[#646B66] hover:text-[#1C2923]'
             }`}
           >
             Record Payment
-          </button>
+          </Button>
         </div>
 
         {/* Customer Selector */}
         <div>
           <div className="flex items-center justify-between">
-            <label htmlFor="txn-customer" className="block text-sm font-medium text-[#1F2421]">
+            <label htmlFor="txn-customer" className="block text-sm font-medium text-[#1C2923]">
               Customer <span className="text-[#B42318]">*</span>
             </label>
             {onRequestNewCustomer && (
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   onClose();
                   onRequestNewCustomer();
                 }}
-                className="text-xs font-medium text-[#1E4D3B] hover:underline"
+                className="text-xs font-medium text-[#214F38] hover:underline"
               >
                 + New customer
-              </button>
+              </Button>
             )}
           </div>
           {customers.length === 0 ? (
-            <p className="mt-1.5 rounded-md border border-[#E5E2DC] bg-[#F7F6F2] px-3 py-2 text-xs text-[#646B66]">
+            <p className="mt-1.5 rounded-md border border-[#DDE3D9] bg-[#F5F6F1] px-3 py-2 text-xs text-[#646B66]">
               No customers yet. Add a customer first to record transactions.
             </p>
           ) : (
@@ -145,8 +146,8 @@ export default function TransactionModal({
                 setCustomerId(e.target.value);
                 if (errors.customerId) setErrors((prev) => ({ ...prev, customerId: '' }));
               }}
-              className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-[#1F2421] outline-none transition-colors focus:border-[#1E4D3B] ${
-                errors.customerId ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#E5E2DC] bg-white'
+              className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-[#1C2923] outline-none transition-colors focus:border-[#214F38] ${
+                errors.customerId ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#DDE3D9] bg-white'
               }`}
             >
               <option value="">Select customer…</option>
@@ -165,7 +166,7 @@ export default function TransactionModal({
 
         {/* Amount */}
         <div>
-          <label htmlFor="txn-amount" className="block text-sm font-medium text-[#1F2421]">
+          <label htmlFor="txn-amount" className="block text-sm font-medium text-[#1C2923]">
             Amount (INR) <span className="text-[#B42318]">*</span>
           </label>
           <div className="relative mt-1.5">
@@ -184,8 +185,8 @@ export default function TransactionModal({
                 if (errors.amount) setErrors((prev) => ({ ...prev, amount: '' }));
               }}
               placeholder="0"
-              className={`w-full rounded-md border py-2 pl-7 pr-3 text-base font-medium text-[#1F2421] tabular-nums outline-none transition-colors placeholder:text-[#9AA09C] focus:border-[#1E4D3B] ${
-                errors.amount ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#E5E2DC] bg-white'
+              className={`w-full rounded-md border py-2 pl-7 pr-3 text-base font-medium text-[#1C2923] tabular-nums outline-none transition-colors placeholder:text-[#9AA09C] focus:border-[#214F38] ${
+                errors.amount ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#DDE3D9] bg-white'
               }`}
               autoFocus
             />
@@ -196,21 +197,21 @@ export default function TransactionModal({
           {type === 'payment' && selectedCustomer && selectedCustomer.balance > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-[#646B66]">Quick fill:</span>
-              <button
+              <Button
                 type="button"
                 onClick={() => setAmount(String(selectedCustomer.balance))}
-                className="rounded border border-[#C9DDD4] bg-[#EDF3F0] px-2 py-0.5 text-xs font-medium text-[#1E4D3B] hover:bg-[#DDE9E3]"
+                className="rounded border border-[#C9DDD4] bg-[#EDF4E8] px-2 py-0.5 text-xs font-medium text-[#214F38] hover:bg-[#DDE9E3]"
               >
                 Full ({formatINR(selectedCustomer.balance)})
-              </button>
+              </Button>
               {selectedCustomer.balance >= 200 && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setAmount(String(Math.round(selectedCustomer.balance / 2)))}
-                  className="rounded border border-[#E5E2DC] bg-[#F7F6F2] px-2 py-0.5 text-xs font-medium text-[#1F2421] hover:bg-[#ECEAE4]"
+                  className="rounded border border-[#DDE3D9] bg-[#F5F6F1] px-2 py-0.5 text-xs font-medium text-[#1C2923] hover:bg-[#E9EDE6]"
                 >
                   Half ({formatINR(Math.round(selectedCustomer.balance / 2))})
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -219,7 +220,7 @@ export default function TransactionModal({
         {/* Dates */}
         <div className={`grid gap-3 ${type === 'udhaar' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
           <div>
-            <label htmlFor="txn-date" className="block text-sm font-medium text-[#1F2421]">
+            <label htmlFor="txn-date" className="block text-sm font-medium text-[#1C2923]">
               Date <span className="text-[#B42318]">*</span>
             </label>
             <input
@@ -234,14 +235,14 @@ export default function TransactionModal({
                 }
                 if (errors.date) setErrors((prev) => ({ ...prev, date: '' }));
               }}
-              className="mt-1.5 w-full rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#1F2421] outline-none transition-colors focus:border-[#1E4D3B]"
+              className="mt-1.5 w-full rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-sm text-[#1C2923] outline-none transition-colors focus:border-[#214F38]"
             />
             {errors.date && <p className="mt-1 text-xs text-[#B42318]">{errors.date}</p>}
           </div>
 
           {type === 'udhaar' && (
             <div>
-              <label htmlFor="txn-due" className="block text-sm font-medium text-[#1F2421]">
+              <label htmlFor="txn-due" className="block text-sm font-medium text-[#1C2923]">
                 Payment Due Date <span className="text-xs font-normal text-[#646B66]">(30d default)</span>
               </label>
               <input
@@ -253,8 +254,8 @@ export default function TransactionModal({
                   setDueDateTouched(true);
                   if (errors.dueDate) setErrors((prev) => ({ ...prev, dueDate: '' }));
                 }}
-                className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-[#1F2421] outline-none transition-colors focus:border-[#1E4D3B] ${
-                  errors.dueDate ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#E5E2DC] bg-white'
+                className={`mt-1.5 w-full rounded-md border px-3 py-2 text-sm text-[#1C2923] outline-none transition-colors focus:border-[#214F38] ${
+                  errors.dueDate ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#DDE3D9] bg-white'
                 }`}
               />
               {errors.dueDate && (
@@ -266,7 +267,7 @@ export default function TransactionModal({
 
         {/* Note */}
         <div>
-          <label htmlFor="txn-note" className="block text-sm font-medium text-[#1F2421]">
+          <label htmlFor="txn-note" className="block text-sm font-medium text-[#1C2923]">
             Note / Items <span className="text-xs font-normal text-[#646B66]">(Optional)</span>
           </label>
           <input
@@ -279,29 +280,29 @@ export default function TransactionModal({
                 ? 'e.g. Atta 10kg, cooking oil, sugar'
                 : 'e.g. Paid via UPI / Cash'
             }
-            className="mt-1.5 w-full rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#1F2421] outline-none transition-colors placeholder:text-[#9AA09C] focus:border-[#1E4D3B]"
+            className="mt-1.5 w-full rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-sm text-[#1C2923] outline-none transition-colors placeholder:text-[#9AA09C] focus:border-[#214F38]"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECEAE4] pt-4">
-          <button
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#E9EDE6] pt-4">
+          <Button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[#E5E2DC] bg-white px-4 py-2 text-sm font-medium text-[#1F2421] transition-colors hover:bg-[#F7F6F2]"
+            className="rounded-md border border-[#DDE3D9] bg-white px-4 py-2 text-sm font-medium text-[#1C2923] transition-colors hover:bg-[#F5F6F1]"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={customers.length === 0}
             className={`rounded-md px-4 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               type === 'udhaar'
                 ? 'bg-[#B42318] hover:bg-[#931C13]'
-                : 'bg-[#1E4D3B] hover:bg-[#163A2C]'
+                : 'bg-[#214F38] hover:bg-[#102C24]'
             }`}
           >
             {type === 'udhaar' ? 'Save Udhaar' : 'Save Payment'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

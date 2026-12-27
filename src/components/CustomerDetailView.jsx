@@ -1,3 +1,4 @@
+import {Button, Table, Initials} from './UI';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -15,7 +16,7 @@ import {
 import ConfirmDialog from './ConfirmDialog';
 import { formatDate, formatINR, formatPhoneDisplay, diffDaysFromToday } from '../utils/format';
 import { generateReceiptNumber, generateStatementNumber } from '../utils/ledger';
-import { downloadReceiptPDF, downloadStatementPDF } from '../utils/pdfGenerator';
+import { downloadReceiptPDF, downloadStatementPDF } from './pdfDownloads';
 
 export default function CustomerDetailView({
   customer,
@@ -56,41 +57,41 @@ export default function CustomerDetailView({
     <div className="account space-y-5">
       {/* Back + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
+        <Button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#555B57] transition-colors hover:text-[#1F2421]"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#555B57] transition-colors hover:text-[#1C2923]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to customers
-        </button>
+        </Button>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => onEditCustomer(customer)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white px-3 py-1.5 text-xs font-medium text-[#1F2421] hover:bg-[#F7F6F2]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE3D9] bg-white px-3 py-1.5 text-xs font-medium text-[#1C2923] hover:bg-[#F5F6F1]"
           >
             <Pencil className="h-3.5 w-3.5" />
             Edit
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={handleDeleteCustomer}
             className="inline-flex items-center gap-1.5 rounded-md border border-[#FECDCA] bg-white px-3 py-1.5 text-xs font-medium text-[#B42318] hover:bg-[#FEF3F2]"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Customer Header Card */}
-      <div className="rounded-lg border border-[#E5E2DC] bg-white p-5">
+      <div className="rounded-lg border border-[#DDE3D9] bg-white p-5">
         <div className="flex flex-col gap-4">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-[#1F2421] sm:text-2xl">
-              {customer.name}
+            <h1 className="profile-name text-xl font-semibold tracking-tight text-[#1C2923] sm:text-2xl">
+              <Initials name={customer.name}/>{customer.name}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#646B66]">
               <span className="inline-flex items-center gap-1">
@@ -114,25 +115,25 @@ export default function CustomerDetailView({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => onOpenAddUdhaar(customer.id)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-sm font-medium text-[#1F2421] hover:bg-[#F7F6F2]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-sm font-medium text-[#1C2923] hover:bg-[#F5F6F1]"
             >
               <Plus className="h-4 w-4" />
               Add Udhaar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => onOpenRecordPayment(customer.id)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3 py-2 text-sm font-medium text-white hover:bg-[#163A2C]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3 py-2 text-sm font-medium text-white hover:bg-[#102C24]"
             >
               <ArrowDownLeft className="h-4 w-4" />
               Record Payment
-            </button>
+            </Button>
             {customer.balance > 0 && (
               <>
-                <button
+                <Button
                   type="button"
                   onClick={() =>
                     downloadStatementPDF({
@@ -141,26 +142,26 @@ export default function CustomerDetailView({
                       statementNumber: generateStatementNumber(customer.id),
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-sm font-medium text-[#1F2421] hover:bg-[#F7F6F2]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-sm font-medium text-[#1C2923] hover:bg-[#F5F6F1]"
                 >
-                  <FileDown className="h-4 w-4 text-[#1E4D3B]" />
+                  <FileDown className="h-4 w-4 text-[#214F38]" />
                   Statement PDF
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => onOpenReminder(customer)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#C9DDD4] bg-[#EDF3F0] px-3 py-2 text-sm font-medium text-[#1E4D3B] hover:bg-[#DDE9E3]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#C9DDD4] bg-[#EDF4E8] px-3 py-2 text-sm font-medium text-[#214F38] hover:bg-[#DDE9E3]"
                 >
                   <Mail className="h-4 w-4" />
                   Email reminder
-                </button>
+                </Button>
               </>
             )}
           </div>
         </div>
 
         {/* Metrics Strip */}
-        <div className="balances mt-5 grid grid-cols-2 gap-4 border-t border-[#ECEAE4] pt-4 sm:grid-cols-4">
+        <div className="balances mt-5 grid grid-cols-2 gap-4 border-t border-[#E9EDE6] pt-4 sm:grid-cols-4">
           <div>
             <p className="text-xs text-[#646B66]">Balance Due</p>
             <p
@@ -168,8 +169,8 @@ export default function CustomerDetailView({
                 customer.isOverdue
                   ? 'text-[#B42318]'
                   : customer.balance > 0
-                  ? 'text-[#1F2421]'
-                  : 'text-[#1E4D3B]'
+                  ? 'text-[#1C2923]'
+                  : 'text-[#214F38]'
               }`}
             >
               {customer.balance > 0 ? formatINR(customer.balance) : '₹0 (Settled)'}
@@ -177,13 +178,13 @@ export default function CustomerDetailView({
           </div>
           <div>
             <p className="text-xs text-[#646B66]">Total Udhaar</p>
-            <p className="mt-1 text-lg font-semibold text-[#1F2421] tabular-nums">
+            <p className="mt-1 text-lg font-semibold text-[#1C2923] tabular-nums">
               {formatINR(customer.totalUdhaar)}
             </p>
           </div>
           <div>
             <p className="text-xs text-[#646B66]">Total Paid</p>
-            <p className="mt-1 text-lg font-semibold text-[#1E4D3B] tabular-nums">
+            <p className="mt-1 text-lg font-semibold text-[#214F38] tabular-nums">
               {formatINR(customer.totalPaid)}
             </p>
           </div>
@@ -191,7 +192,7 @@ export default function CustomerDetailView({
             <p className="text-xs text-[#646B66]">Next Due Date</p>
             <p
               className={`mt-1 text-sm font-semibold ${
-                customer.isOverdue ? 'text-[#B42318]' : 'text-[#1F2421]'
+                customer.isOverdue ? 'text-[#B42318]' : 'text-[#1C2923]'
               }`}
             >
               {customer.balance === 0
@@ -205,9 +206,9 @@ export default function CustomerDetailView({
       </div>
 
       {/* Customer ledger */}
-      <section className="overflow-hidden rounded-lg border border-[#E5E2DC] bg-white">
-        <div className="border-b border-[#ECEAE4] px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-[#1F2421]">
+      <section className="overflow-hidden rounded-lg border border-[#DDE3D9] bg-white">
+        <div className="border-b border-[#E9EDE6] px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-[#1C2923]">
             Customer ledger ({customer.transactions.length})
           </h2>
         </div>
@@ -218,9 +219,9 @@ export default function CustomerDetailView({
           </div>
         ) : (
           <div className="overflow-x-auto clean-scroll">
-            <table className="w-full text-left text-sm">
+            <Table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#ECEAE4] bg-[#FAF9F6] text-xs font-medium text-[#646B66]">
+                <tr className="border-b border-[#E9EDE6] bg-[#F7F9F5] text-xs font-medium text-[#646B66]">
                   <th className="px-5 py-2.5">Date</th>
                   <th className="px-4 py-2.5">Type & Note</th>
                   <th className="hidden px-4 py-2.5 sm:table-cell">Due Date</th>
@@ -229,7 +230,7 @@ export default function CustomerDetailView({
                   <th className="px-4 py-2.5 text-right"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECEAE4]">
+              <tbody className="divide-y divide-[#E9EDE6]">
                 {customer.transactions.map((txn) => {
                   const isUdhaar = txn.type === 'udhaar';
                   const isLate =
@@ -238,7 +239,7 @@ export default function CustomerDetailView({
                     diffDaysFromToday(txn.dueDate) > 0 &&
                     Boolean(customer.unpaidUdhaarIds?.has(txn.id));
                   return (
-                    <tr key={txn.id} className="hover:bg-[#FAF9F6]">
+                    <tr key={txn.id} className="hover:bg-[#F7F9F5]">
                       <td className="whitespace-nowrap px-5 py-3 text-xs text-[#646B66]">
                         {formatDate(txn.date)}
                       </td>
@@ -246,7 +247,7 @@ export default function CustomerDetailView({
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`inline-flex items-center gap-1 text-xs font-medium ${
-                              isUdhaar ? 'text-[#B42318]' : 'text-[#1E4D3B]'
+                              isUdhaar ? 'text-[#B42318]' : 'text-[#214F38]'
                             }`}
                           >
                             {isUdhaar ? (
@@ -270,7 +271,7 @@ export default function CustomerDetailView({
                           <p className="mt-0.5 text-xs text-[#646B66]">{txn.note}</p>
                         )}
                       </td>
-                      <td className="hidden whitespace-nowrap px-4 py-3 text-xs sm:table-cell">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs sm:table-cell">
                         {isUdhaar && txn.dueDate ? (
                           <span className={isLate ? 'font-medium text-[#B42318]' : 'text-[#646B66]'}>
                             {formatDate(txn.dueDate)}
@@ -281,19 +282,19 @@ export default function CustomerDetailView({
                       </td>
                       <td
                         className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${
-                          isUdhaar ? 'text-[#B42318]' : 'text-[#1E4D3B]'
+                          isUdhaar ? 'text-[#B42318]' : 'text-[#214F38]'
                         }`}
                       >
                         {isUdhaar ? '+' : '−'}
                         {formatINR(txn.amount)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right text-xs font-medium text-[#1F2421] tabular-nums">
+                      <td className="whitespace-nowrap px-4 py-3 text-right text-xs font-medium text-[#1C2923] tabular-nums">
                         {formatINR(Math.max(0, txn.runningBalance))}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
                           {!isUdhaar && (
-                            <button
+                            <Button
                               type="button"
                               onClick={() =>
                                 downloadReceiptPDF({
@@ -303,14 +304,14 @@ export default function CustomerDetailView({
                                   receiptNumber: generateReceiptNumber(txn.id),
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded border border-[#C9DDD4] bg-[#EDF3F0] px-2 py-1 text-[11px] font-medium text-[#1E4D3B] hover:bg-[#DDE9E3]"
+                              className="inline-flex items-center gap-1 rounded border border-[#C9DDD4] bg-[#EDF4E8] px-2 py-1 text-[11px] font-medium text-[#214F38] hover:bg-[#DDE9E3]"
                               title="Download Payment Receipt PDF"
                             >
                               <FileDown className="h-3 w-3" />
                               Receipt
-                            </button>
+                            </Button>
                           )}
-                          <button
+                          <Button
                             type="button"
                             onClick={() => handleDeleteTxn(txn)}
                             className="rounded p-1 text-[#8B908C] transition-colors hover:bg-[#FEF3F2] hover:text-[#B42318]"
@@ -318,14 +319,14 @@ export default function CustomerDetailView({
                             aria-label="Delete transaction"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          </Button>
                         </div>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
         )}
       </section>

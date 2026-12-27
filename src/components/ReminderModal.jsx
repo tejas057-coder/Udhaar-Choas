@@ -1,3 +1,4 @@
+import {Button} from './UI';
 import { useState, useEffect, useMemo } from 'react';
 import { Copy, Check, Mail, AlertCircle, FileDown, Info } from 'lucide-react';
 import Modal from './Modal';
@@ -5,7 +6,7 @@ import {
   generateReminderMessage,
   generateStatementNumber,
 } from '../utils/ledger';
-import { downloadStatementPDF } from '../utils/pdfGenerator';
+import { downloadStatementPDF } from './pdfDownloads';
 import { formatINR, todayISO } from '../utils/format';
 
 const LANGUAGES = [
@@ -167,9 +168,9 @@ export default function ReminderModal({
     >
       <div className="space-y-4">
         {/* Summary strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#ECEAE4] bg-[#F7F6F2] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E9EDE6] bg-[#F5F6F1] px-4 py-3">
           <div>
-            <p className="text-sm font-medium text-[#1F2421]">{customer.name}</p>
+            <p className="text-sm font-medium text-[#1C2923]">{customer.name}</p>
             <p className="text-xs text-[#646B66]">
               {hasEmail ? customer.email : 'No email address saved'}
             </p>
@@ -212,17 +213,17 @@ export default function ReminderModal({
                 if (actionError) setActionError('');
               }}
               placeholder="e.g. customer@gmail.com"
-              className="flex-1 rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-sm text-[#1F2421] outline-none placeholder:text-[#9AA09C] focus:border-[#1E4D3B]"
+              className="flex-1 rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-sm text-[#1C2923] outline-none placeholder:text-[#9AA09C] focus:border-[#214F38]"
             />
             {emailChanged && hasEmail && (
-              <button
+              <Button
                 type="button"
                 disabled={savingEmail}
                 onClick={handleSaveEmailInline}
-                className="rounded-md border border-[#C9DDD4] bg-[#EDF3F0] px-3 py-2 text-xs font-medium text-[#1E4D3B] hover:bg-[#DDE9E3] disabled:opacity-50"
+                className="rounded-md border border-[#C9DDD4] bg-[#EDF4E8] px-3 py-2 text-xs font-medium text-[#214F38] hover:bg-[#DDE9E3] disabled:opacity-50"
               >
                 {savingEmail ? 'Saving…' : 'Save'}
-              </button>
+              </Button>
             )}
           </div>
           {!hasEmail && (
@@ -233,33 +234,31 @@ export default function ReminderModal({
         </div>
 
         {!emailConfigured && (
-          <div className="flex items-start gap-2 rounded-md border border-[#E5E2DC] bg-[#F7F6F2] px-3 py-2 text-[11px] text-[#646B66]">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E4D3B]" />
+          <div className="flex items-start gap-2 rounded-md border border-[#DDE3D9] bg-[#F5F6F1] px-3 py-2 text-[11px] text-[#646B66]">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#214F38]" />
             <p>
-              Set <code className="text-[#1F2421]">EMAIL_USER</code> and{' '}
-              <code className="text-[#1F2421]">EMAIL_APP_PASSWORD</code> in{' '}
-              <code className="text-[#1F2421]">.env</code> (Gmail App Password) and restart the server to deliver emails via Nodemailer.
-            </p>
+              Email delivery is not configured. You can still download a PDF statement.
+              </p>
           </div>
         )}
 
         {/* Language selector */}
         <div>
           <span className="block text-xs font-medium text-[#646B66]">Reminder Language</span>
-          <div className="mt-1.5 grid grid-cols-3 rounded-md border border-[#E5E2DC] bg-[#F7F6F2] p-1">
+          <div className="mt-1.5 grid grid-cols-3 rounded-md border border-[#DDE3D9] bg-[#F5F6F1] p-1">
             {LANGUAGES.map((lang) => (
-              <button
+              <Button
                 key={lang.id}
                 type="button"
                 onClick={() => setLanguage(lang.id)}
                 className={`rounded py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                   language === lang.id
-                    ? 'bg-white text-[#1E4D3B] shadow-xs'
-                    : 'text-[#646B66] hover:text-[#1F2421]'
+                    ? 'bg-white text-[#214F38] shadow-xs'
+                    : 'text-[#646B66] hover:text-[#1C2923]'
                 }`}
               >
                 {lang.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -267,24 +266,24 @@ export default function ReminderModal({
         {/* Editable message preview */}
         <div>
           <label htmlFor="reminder-message" className="block text-xs font-medium text-[#646B66]">
-            Email Message Preview (Editable · PDF statement attached automatically)
+            Message · PDF statement attached
           </label>
           <textarea
             id="reminder-message"
             rows={7}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="mt-1.5 w-full rounded-md border border-[#E5E2DC] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#1F2421] outline-none focus:border-[#1E4D3B]"
+            className="mt-1.5 w-full rounded-md border border-[#DDE3D9] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#1C2923] outline-none focus:border-[#214F38]"
           />
         </div>
 
         {/* Customer Email Consent */}
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#ECEAE4] bg-[#FAF9F6] px-3 py-2.5 text-xs text-[#1F2421]">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-[#E9EDE6] bg-[#F7F9F5] px-3 py-2.5 text-xs text-[#1C2923]">
           <input
             type="checkbox"
             checked={hasConsent}
             onChange={(e) => onToggleConsent(customer.id, e.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 accent-[#1E4D3B]"
+            className="mt-0.5 h-3.5 w-3.5 accent-[#214F38]"
           />
           <span>
             Customer agrees to receive automated 30-day email payment reminders.
@@ -297,26 +296,26 @@ export default function ReminderModal({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEAE4] pt-4">
-          <button
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E9EDE6] pt-4">
+          <Button
             type="button"
             disabled={downloading}
             onClick={handleDownloadPDF}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#C9DDD4] bg-[#EDF3F0] px-3 py-2 text-xs font-medium text-[#1E4D3B] transition-colors hover:bg-[#DDE9E3] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#C9DDD4] bg-[#EDF4E8] px-3 py-2 text-xs font-medium text-[#214F38] transition-colors hover:bg-[#DDE9E3] disabled:opacity-50"
           >
             <FileDown className="h-3.5 w-3.5" />
             {downloading ? 'Generating…' : 'Statement PDF'}
-          </button>
+          </Button>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E2DC] bg-white px-3 py-2 text-xs font-medium text-[#1F2421] transition-colors hover:bg-[#F7F6F2]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE3D9] bg-white px-3 py-2 text-xs font-medium text-[#1C2923] transition-colors hover:bg-[#F5F6F1]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#1E4D3B]" />
+                  <Check className="h-3.5 w-3.5 text-[#214F38]" />
                   Copied
                 </>
               ) : (
@@ -325,16 +324,16 @@ export default function ReminderModal({
                   Copy
                 </>
               )}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={!hasEmail || !hasConsent || customer.balance <= 0 || sending}
               onClick={handleSendEmail}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#163A2C] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#102C24] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Mail className="h-3.5 w-3.5" />
               {sending ? 'Sending…' : alreadySentToday ? 'Resend Email' : 'Send Email Reminder'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

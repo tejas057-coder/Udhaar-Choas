@@ -1,4 +1,4 @@
-import { diffDaysFromToday, formatDate, formatINR } from './format';
+import { diffDaysFromToday, formatDate, formatINR } from './format.js';
 
 /**
  * Computes per-customer ledger metrics using FIFO allocation of payments

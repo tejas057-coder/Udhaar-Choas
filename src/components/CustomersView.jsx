@@ -1,3 +1,4 @@
+import {Button, Table} from './UI';
 import { useState, useMemo } from 'react';
 import { Search, UserPlus, ArrowDownLeft, Plus, ChevronRight } from 'lucide-react';
 import { formatINR, formatPhoneDisplay, formatShortDate } from '../utils/format';
@@ -51,23 +52,23 @@ export default function CustomersView({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1F2421]">Customers</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1C2923]">Customers</h1>
           <p className="mt-0.5 text-sm text-[#646B66]">
             {counts.all} accounts · {counts.overdue} overdue
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={onAddCustomer}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1E4D3B] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#163A2C]"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#214F38] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#102C24]"
         >
           <UserPlus className="h-4 w-4" />
           Add Customer
-        </button>
+        </Button>
       </div>
 
       {/* Controls */}
-      <div className="filters flex flex-col gap-3 rounded-lg border border-[#E5E2DC] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="filters flex flex-col gap-3 rounded-lg border border-[#DDE3D9] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B908C]" />
           <input
@@ -75,30 +76,30 @@ export default function CustomersView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Name, phone, email or area"
-            className="w-full rounded-md border border-[#E5E2DC] bg-[#FAF9F6] py-1.5 pl-9 pr-3 text-sm text-[#1F2421] outline-none placeholder:text-[#8B908C] focus:border-[#1E4D3B] focus:bg-white"
+            className="w-full rounded-md border border-[#DDE3D9] bg-[#F7F9F5] py-1.5 pl-9 pr-3 text-sm text-[#1C2923] outline-none placeholder:text-[#8B908C] focus:border-[#214F38] focus:bg-white"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-md border border-[#E5E2DC] bg-[#F7F6F2] p-0.5 text-xs">
+          <div className="flex rounded-md border border-[#DDE3D9] bg-[#F5F6F1] p-0.5 text-xs">
             {[
               { id: 'all', label: `All (${counts.all})` },
               { id: 'due', label: `Due (${counts.due})` },
               { id: 'overdue', label: `Overdue (${counts.overdue})` },
               { id: 'settled', label: `Settled (${counts.settled})` },
             ].map((tab) => (
-              <button
+              <Button
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
                 className={`rounded px-2.5 py-1 font-medium transition-colors ${
                   filter === tab.id
-                    ? 'bg-white text-[#1E4D3B] shadow-xs'
-                    : 'text-[#646B66] hover:text-[#1F2421]'
+                    ? 'bg-white text-[#214F38] shadow-xs'
+                    : 'text-[#646B66] hover:text-[#1C2923]'
                 }`}
               >
                 {tab.label}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -106,7 +107,7 @@ export default function CustomersView({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             aria-label="Sort customers"
-            className="rounded-md border border-[#E5E2DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1F2421] outline-none focus:border-[#1E4D3B]"
+            className="rounded-md border border-[#DDE3D9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C2923] outline-none focus:border-[#214F38]"
           >
             <option value="balance_desc">Highest due</option>
             <option value="overdue_desc">Most overdue</option>
@@ -116,33 +117,33 @@ export default function CustomersView({
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DC] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#DDE3D9] bg-white">
         {filteredCustomers.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <p className="text-sm font-medium text-[#1F2421]">No matching customers</p>
+            <p className="text-sm font-medium text-[#1C2923]">{customers.length ? 'No matching customers' : 'No customers yet'}</p>
             <p className="mt-1 text-xs text-[#646B66]">
               {query || filter !== 'all'
                 ? 'Try clearing your search or changing the filter.'
                 : 'Add your first customer to start recording udhaar.'}
             </p>
             {!query && filter === 'all' && (
-              <button
+              <Button
                 type="button"
                 onClick={onAddCustomer}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#163A2C]"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#102C24]"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 Add Customer
-              </button>
+              </Button>
             )}
           </div>
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden overflow-x-auto clean-scroll md:block">
-              <table className="w-full text-left text-sm">
+            <div className="customer-table overflow-x-auto clean-scroll">
+              <Table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#ECEAE4] bg-[#FAF9F6] text-xs font-medium text-[#646B66]">
+                  <tr className="border-b border-[#E9EDE6] bg-[#F7F9F5] text-xs font-medium text-[#646B66]">
                     <th className="px-5 py-3">Customer</th>
                     <th className="px-4 py-3">Contact</th>
                     <th className="px-4 py-3 text-right">Total Udhaar</th>
@@ -152,27 +153,27 @@ export default function CustomersView({
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#ECEAE4]">
+                <tbody className="divide-y divide-[#E9EDE6]">
                   {filteredCustomers.map((c) => (
                     <tr
                       key={c.id}
-                      className="cursor-pointer transition-colors hover:bg-[#FAF9F6]"
+                      className="cursor-pointer transition-colors hover:bg-[#F7F9F5]"
                       onClick={() => onSelectCustomer(c.id)}
                     >
                       <td className="px-5 py-3.5">
-                        <p className="font-medium text-[#1F2421]"><button onClick={e=>{e.stopPropagation();onSelectCustomer(c.id)}}>{c.name}</button></p>
+                        <p className="font-medium text-[#1C2923]"><Button onClick={e=>{e.stopPropagation();onSelectCustomer(c.id)}}>{c.name}</Button></p>
                         {c.address && (
                           <p className="text-xs text-[#646B66]">{c.address}</p>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#646B66] tabular-nums">
                         {formatPhoneDisplay(c.phone)}
-                    {c.email && <span className="block max-w-40 truncate text-xs text-muted" title={c.email}>{c.email}</span>}
+                    {c.email && <span className="block max-w-48 truncate text-xs text-muted" title={c.email}>{c.email}</span>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right text-[#646B66] tabular-nums">
                         {formatINR(c.totalUdhaar)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right text-[#1E4D3B] tabular-nums">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right text-[#214F38] tabular-nums">
                         {formatINR(c.totalPaid)}
                       </td>
                       <td
@@ -180,7 +181,7 @@ export default function CustomersView({
                           c.isOverdue
                             ? 'text-[#B42318]'
                             : c.balance > 0
-                            ? 'text-[#1F2421]'
+                            ? 'text-[#1C2923]'
                             : 'text-[#646B66]'
                         }`}
                       >
@@ -188,7 +189,7 @@ export default function CustomersView({
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs">
                         {c.balance === 0 ? (
-                          <span className="text-[#1E4D3B]">Paid</span>
+                          <span className="text-[#214F38]">Paid</span>
                         ) : c.isOverdue ? (
                           <span className="font-medium text-[#B42318]">
                             {c.maxOverdueDays}d overdue
@@ -206,48 +207,48 @@ export default function CustomersView({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex items-center gap-1.5">
-                          <button
+                          <Button
                             type="button"
                             onClick={() => onOpenAddUdhaar(c.id)}
-                            className="inline-flex items-center gap-1 rounded border border-[#E5E2DC] bg-white px-2 py-1 text-xs font-medium text-[#1F2421] hover:bg-[#F7F6F2]"
+                            className="inline-flex items-center gap-1 rounded border border-[#DDE3D9] bg-white px-2 py-1 text-xs font-medium text-[#1C2923] hover:bg-[#F5F6F1]"
                             title="Add Udhaar"
                           >
                             <Plus className="h-3 w-3" />
                             Udhaar
-                          </button>
+                          </Button>
                           {c.balance > 0 && (
-                            <button
+                            <Button
                               type="button"
                               onClick={() => onOpenRecordPayment(c.id)}
-                              className="inline-flex items-center gap-1 rounded border border-[#C9DDD4] bg-[#EDF3F0] px-2 py-1 text-xs font-medium text-[#1E4D3B] hover:bg-[#DDE9E3]"
+                              className="inline-flex items-center gap-1 rounded border border-[#C9DDD4] bg-[#EDF4E8] px-2 py-1 text-xs font-medium text-[#214F38] hover:bg-[#DDE9E3]"
                               title="Record Payment"
                             >
                               <ArrowDownLeft className="h-3 w-3" />
                               Payment
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
 
             {/* Mobile Card List */}
-            <ul className="divide-y divide-[#ECEAE4] md:hidden">
+            <ul className="customer-list divide-y divide-[#E9EDE6]">
               {filteredCustomers.map((c) => (
                 <li key={c.id}>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => onSelectCustomer(c.id)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-[#FAF9F6]"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors active:bg-[#F7F9F5]"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[#1F2421]">{c.name}</p>
+                      <p className="truncate text-sm font-medium text-[#1C2923]">{c.name}</p>
                       <p className="mt-0.5 text-xs text-[#646B66] tabular-nums">
                         {formatPhoneDisplay(c.phone)}
-                    {c.email && <span className="block max-w-40 truncate text-xs text-muted" title={c.email}>{c.email}</span>}
+                    {c.email && <span className="block max-w-48 truncate text-xs text-muted" title={c.email}>{c.email}</span>}
                       </p>
                       {c.isOverdue && (
                         <p className="mt-0.5 text-xs font-medium text-[#B42318]">
@@ -262,8 +263,8 @@ export default function CustomersView({
                             c.isOverdue
                               ? 'text-[#B42318]'
                               : c.balance > 0
-                              ? 'text-[#1F2421]'
-                              : 'text-[#1E4D3B]'
+                              ? 'text-[#1C2923]'
+                              : 'text-[#214F38]'
                           }`}
                         >
                           {c.balance > 0 ? formatINR(c.balance) : 'Settled'}
@@ -276,10 +277,10 @@ export default function CustomersView({
                       </div>
                       <ChevronRight className="h-4 w-4 text-[#9AA09C]" />
                     </div>
-                  </button>
+                  </Button>
                 <div className="flex gap-5 px-4 pb-3 text-forest text-sm font-medium">
-                  <button onClick={()=>onOpenAddUdhaar(c.id)}>+ Udhaar</button>
-                  {c.balance>0 && <button onClick={()=>onOpenRecordPayment(c.id)}>Record payment</button>}
+                  <Button onClick={()=>onOpenAddUdhaar(c.id)}>+ Udhaar</Button>
+                  {c.balance>0 && <Button onClick={()=>onOpenRecordPayment(c.id)}>Record payment</Button>}
                 </div></li>
               ))}
             </ul>

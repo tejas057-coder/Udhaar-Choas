@@ -1,9 +1,11 @@
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+const TOKEN_KEY = 'udhaarease_auth_token';
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     headers: {
       'Content-Type': 'application/json',
+      ...(localStorage.getItem(TOKEN_KEY) ? { Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}` } : {}),
       ...(options.headers || {}),
     },
     ...options,
@@ -22,6 +24,11 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
+  me: () => request('/auth/me'),
+  logout: () => localStorage.removeItem(TOKEN_KEY),
+  saveToken: (token) => localStorage.setItem(TOKEN_KEY, token),
   bootstrap: () => request('/bootstrap'),
   saveSettings: (payload) =>
     request('/settings', { method: 'PUT', body: JSON.stringify(payload) }),

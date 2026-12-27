@@ -20,6 +20,8 @@ import {
   startEmailReminderScheduler,
 } from './services/reminderScheduler.js';
 import { generateStatementPdfBuffer } from './utils/pdfStatement.js';
+import { Shop } from './models/Shop.js';
+import { hashPassword, signToken, verifyPassword, verifyToken } from './auth.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -51,25 +53,76 @@ function addDaysISO(daysOffset, baseDateStr) {
 }
 
 async function ensureSeeded() {
-  if (!useMongo) {
-    localStore.bootstrap();
-    return;
-  }
-  await ShopSettings.findOneAndUpdate(
-    { key: 'default' },
-    { $setOnInsert: DEFAULT_SHOP_SETTINGS },
-    { upsert: true, new: true }
-  );
-
-  const count = await Customer.countDocuments();
-  if (count === 0) {
-    await Customer.insertMany(INITIAL_CUSTOMERS);
-  }
+  // New accounts start with an empty, private ledger.
 }
 
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
+
+function trialInfo(shop) {
+  const trialEndsAt = new Date(shop.trialEndsAt);
+  const remainingTrialDays = Math.max(0, Math.ceil((trialEndsAt.getTime() - Date.now()) / 86400000));
+  return { trialEndsAt: trialEndsAt.toISOString(), remainingTrialDays, trialExpired: Date.now() >= trialEndsAt.getTime() };
+}
+
+async function authenticate(req, res, next) {
+  try {
+    const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const claims = verifyToken(token);
+    if (!claims) return res.status(401).json({ error: 'Please sign in to continue.' });
+    const shop = useMongo ? await Shop.findById(claims.sub) : localStore.getShop(claims.sub);
+    if (!shop) return res.status(401).json({ error: 'Shop account not found. Please sign in again.' });
+    req.shop = shop;
+    next();
+  } catch (err) { next(err); }
+}
+
+function requireActiveTrial(req, res, next) {
+  if (trialInfo(req.shop).trialExpired) return res.status(402).json({ error: 'Your 5-day free trial has ended. Renew to add customers or transactions.', code: 'TRIAL_EXPIRED' });
+  next();
+}
+
+app.post('/api/auth/register', async (req, res, next) => {
+  try {
+    const shopName = String(req.body.shopName || '').trim();
+    const ownerName = String(req.body.ownerName || '').trim();
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const mobileNumber = String(req.body.mobileNumber || '').trim();
+    const password = String(req.body.password || '');
+    if (shopName.length < 2 || ownerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || mobileNumber.length < 7 || password.length < 8) return res.status(400).json({ error: 'Enter a shop and owner name, valid email, mobile number, and password (at least 8 characters).' });
+    const trialStartedAt = new Date();
+    const details = { shopName, ownerName, email, mobileNumber, trialStartedAt, trialEndsAt: new Date(trialStartedAt.getTime() + 5 * 86400000) };
+    let shop;
+    if (useMongo) {
+      if (await Shop.exists({ email })) return res.status(409).json({ error: 'An account with this email already exists.' });
+      shop = await Shop.create({ ...details, passwordHash: hashPassword(password) });
+      await ShopSettings.create({ shopId: shop._id, key: String(shop._id), name: shopName, phone: mobileNumber });
+    } else {
+      const result = localStore.registerShop({ ...details, passwordHash: hashPassword(password) });
+      if (result.error) return res.status(409).json({ error: result.error });
+      shop = result.shop;
+    }
+    res.status(201).json({ token: signToken(shop.id || shop._id), shop: { id: String(shop.id || shop._id), shopName, ownerName, email, mobileNumber, ...trialInfo(shop) } });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/auth/login', async (req, res, next) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const password = String(req.body.password || '');
+    const shop = useMongo ? await Shop.findOne({ email }).select('+passwordHash') : localStore.getShopByEmail(email);
+    if (!shop || !verifyPassword(password, shop.passwordHash)) return res.status(401).json({ error: 'Email or password is incorrect.' });
+    res.json({ token: signToken(shop.id || shop._id), shop: { id: String(shop.id || shop._id), shopName: shop.shopName, ownerName: shop.ownerName, email: shop.email, mobileNumber: shop.mobileNumber, ...trialInfo(shop) } });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/auth/me', authenticate, (req, res) => res.json({ shop: { id: String(req.shop.id || req.shop._id), shopName: req.shop.shopName, ownerName: req.shop.ownerName, email: req.shop.email, mobileNumber: req.shop.mobileNumber, ...trialInfo(req.shop) } }));
+
+app.use('/api', (req, res, next) => {
+  if (['/health', '/auth/register', '/auth/login'].includes(req.path)) return next();
+  return authenticate(req, res, next);
+});
 
 // Health check
 app.get('/api/health', (_req, res) => {
@@ -86,26 +139,28 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Bootstrap entire ledger state in one request
-app.get('/api/bootstrap', async (_req, res, next) => {
+app.get('/api/bootstrap', async (req, res, next) => {
   try {
     if (!useMongo) {
       return res.json({
         dbMode: 'local_json_fallback',
         emailConfigured: isEmailConfigured(),
-        ...localStore.bootstrap(),
+        ...localStore.bootstrap(req.shop.id || req.shop._id),
+        shop: { shopName: req.shop.shopName, ownerName: req.shop.ownerName, ...trialInfo(req.shop) },
       });
     }
     await ensureSeeded();
     const [settings, customers, transactions, reminderHistory] = await Promise.all([
-      ShopSettings.findOne({ key: 'default' }).lean(),
-      Customer.find().sort({ createdAt: 1 }),
-      Transaction.find().sort({ date: -1, createdAt: -1 }),
-      ReminderLog.find().sort({ createdAt: 1 }),
+      ShopSettings.findOne({ shopId: req.shop._id }).lean(),
+      Customer.find({ shopId: req.shop._id }).sort({ createdAt: 1 }),
+      Transaction.find({ shopId: req.shop._id }).sort({ date: -1, createdAt: -1 }),
+      ReminderLog.find({ shopId: req.shop._id }).sort({ createdAt: 1 }),
     ]);
 
     res.json({
       dbMode: 'mongodb_atlas',
       emailConfigured: isEmailConfigured(),
+      shop: { shopName: req.shop.shopName, ownerName: req.shop.ownerName, ...trialInfo(req.shop) },
       shopProfile: {
         name: settings?.name || DEFAULT_SHOP_SETTINGS.name,
         phone: settings?.phone || DEFAULT_SHOP_SETTINGS.phone,
@@ -123,14 +178,14 @@ app.get('/api/bootstrap', async (_req, res, next) => {
 });
 
 // Shop Settings
-app.get('/api/settings', async (_req, res, next) => {
+app.get('/api/settings', async (req, res, next) => {
   try {
     if (!useMongo) {
-      return res.json(localStore.getSettings());
+      return res.json(localStore.getSettings(req.shop.id || req.shop._id));
     }
     const settings = await ShopSettings.findOneAndUpdate(
-      { key: 'default' },
-      { $setOnInsert: DEFAULT_SHOP_SETTINGS },
+      { shopId: req.shop._id },
+      { $setOnInsert: { ...DEFAULT_SHOP_SETTINGS, shopId: req.shop._id, key: String(req.shop._id), name: req.shop.shopName, phone: req.shop.mobileNumber } },
       { upsert: true, new: true }
     );
     res.json({
@@ -152,12 +207,14 @@ app.put('/api/settings', async (req, res, next) => {
       return res.status(400).json({ error: 'Shop name is required.' });
     }
     if (!useMongo) {
-      return res.json(localStore.saveSettings({ name, phone, address, upiId, defaultLanguage }));
+      return res.json(localStore.saveSettings(req.shop.id || req.shop._id, { name, phone, address, upiId, defaultLanguage }));
     }
     const settings = await ShopSettings.findOneAndUpdate(
-      { key: 'default' },
+      { shopId: req.shop._id },
       {
         $set: {
+          shopId: req.shop._id,
+          key: String(req.shop._id),
           name: String(name).trim(),
           phone: String(phone).trim(),
           address: String(address).trim(),
@@ -180,19 +237,19 @@ app.put('/api/settings', async (req, res, next) => {
 });
 
 // Customers CRUD
-app.get('/api/customers', async (_req, res, next) => {
+app.get('/api/customers', async (req, res, next) => {
   try {
     if (!useMongo) {
-      return res.json(localStore.listCustomers());
+      return res.json(localStore.listCustomers(req.shop.id || req.shop._id));
     }
-    const customers = await Customer.find().sort({ createdAt: 1 });
+    const customers = await Customer.find({ shopId: req.shop._id }).sort({ createdAt: 1 });
     res.json(customers.map((c) => c.toJSON()));
   } catch (err) {
     next(err);
   }
 });
 
-app.post('/api/customers', async (req, res, next) => {
+app.post('/api/customers', requireActiveTrial, async (req, res, next) => {
   try {
     const {
       name,
@@ -208,9 +265,10 @@ app.post('/api/customers', async (req, res, next) => {
     if (!useMongo) {
       return res
         .status(201)
-        .json(localStore.createCustomer({ name, phone, email, address, note, emailConsent }));
+        .json(localStore.createCustomer(req.shop.id || req.shop._id, { name, phone, email, address, note, emailConsent }));
     }
     const customer = await Customer.create({
+      shopId: req.shop._id,
       name: String(name).trim(),
       phone: String(phone).trim(),
       email: String(email).trim().toLowerCase(),
@@ -231,7 +289,7 @@ app.put('/api/customers/:id', async (req, res, next) => {
       return res.status(400).json({ error: 'Customer name must be at least 2 characters.' });
     }
     if (!useMongo) {
-      const updated = localStore.updateCustomer(req.params.id, {
+      const updated = localStore.updateCustomer(req.shop.id || req.shop._id, req.params.id, {
         name,
         phone,
         email,
@@ -244,8 +302,8 @@ app.put('/api/customers/:id', async (req, res, next) => {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid customer ID.' });
     }
-    const updated = await Customer.findByIdAndUpdate(
-      req.params.id,
+    const updated = await Customer.findOneAndUpdate(
+      { _id: req.params.id, shopId: req.shop._id },
       {
         $set: {
           name: String(name).trim(),
@@ -270,15 +328,15 @@ app.patch('/api/customers/:id/consent', async (req, res, next) => {
   try {
     const consentValue = Boolean(req.body.emailConsent);
     if (!useMongo) {
-      const updated = localStore.updateConsent(req.params.id, consentValue);
+      const updated = localStore.updateConsent(req.shop.id || req.shop._id, req.params.id, consentValue);
       if (!updated) return res.status(404).json({ error: 'Customer not found.' });
       return res.json(updated);
     }
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid customer ID.' });
     }
-    const updated = await Customer.findByIdAndUpdate(
-      req.params.id,
+    const updated = await Customer.findOneAndUpdate(
+      { _id: req.params.id, shopId: req.shop._id },
       { $set: { emailConsent: consentValue } },
       { new: true }
     );
@@ -294,20 +352,20 @@ app.patch('/api/customers/:id/consent', async (req, res, next) => {
 app.delete('/api/customers/:id', async (req, res, next) => {
   try {
     if (!useMongo) {
-      const ok = localStore.deleteCustomer(req.params.id);
+      const ok = localStore.deleteCustomer(req.shop.id || req.shop._id, req.params.id);
       if (!ok) return res.status(404).json({ error: 'Customer not found.' });
       return res.json({ ok: true, id: req.params.id });
     }
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid customer ID.' });
     }
-    const deleted = await Customer.findByIdAndDelete(req.params.id);
+    const deleted = await Customer.findOneAndDelete({ _id: req.params.id, shopId: req.shop._id });
     if (!deleted) {
       return res.status(404).json({ error: 'Customer not found.' });
     }
     await Promise.all([
-      Transaction.deleteMany({ customerId: req.params.id }),
-      ReminderLog.deleteMany({ customerId: req.params.id }),
+      Transaction.deleteMany({ customerId: req.params.id, shopId: req.shop._id }),
+      ReminderLog.deleteMany({ customerId: req.params.id, shopId: req.shop._id }),
     ]);
     res.json({ ok: true, id: req.params.id });
   } catch (err) {
@@ -316,19 +374,19 @@ app.delete('/api/customers/:id', async (req, res, next) => {
 });
 
 // Transactions CRUD
-app.get('/api/transactions', async (_req, res, next) => {
+app.get('/api/transactions', async (req, res, next) => {
   try {
     if (!useMongo) {
-      return res.json(localStore.listTransactions());
+      return res.json(localStore.listTransactions(req.shop.id || req.shop._id));
     }
-    const txns = await Transaction.find().sort({ date: -1, createdAt: -1 });
+    const txns = await Transaction.find({ shopId: req.shop._id }).sort({ date: -1, createdAt: -1 });
     res.json(txns.map((t) => t.toJSON()));
   } catch (err) {
     next(err);
   }
 });
 
-app.post('/api/transactions', async (req, res, next) => {
+app.post('/api/transactions', requireActiveTrial, async (req, res, next) => {
   try {
     const {
       customerId,
@@ -349,7 +407,7 @@ app.post('/api/transactions', async (req, res, next) => {
     }
 
     if (!useMongo) {
-      const txn = localStore.createTransaction({
+      const txn = localStore.createTransaction(req.shop.id || req.shop._id, {
         customerId,
         type,
         amount: numAmount,
@@ -365,12 +423,13 @@ app.post('/api/transactions', async (req, res, next) => {
     if (!isValidObjectId(customerId)) {
       return res.status(400).json({ error: 'Invalid customer ID.' });
     }
-    const exists = await Customer.exists({ _id: customerId });
+    const exists = await Customer.exists({ _id: customerId, shopId: req.shop._id });
     if (!exists) {
       return res.status(404).json({ error: 'Customer not found.' });
     }
 
     const txn = await Transaction.create({
+      shopId: req.shop._id,
       customerId,
       type,
       amount: Number(numAmount.toFixed(2)),
@@ -386,7 +445,7 @@ app.post('/api/transactions', async (req, res, next) => {
 });
 
 // Combined create customer + first transaction (for Voice Entry new customers)
-app.post('/api/customers-with-transaction', async (req, res, next) => {
+app.post('/api/customers-with-transaction', requireActiveTrial, async (req, res, next) => {
   try {
     const { customer: custPayload, transaction: txnPayload } = req.body;
     if (!custPayload?.name || String(custPayload.name).trim().length < 2) {
@@ -402,7 +461,7 @@ app.post('/api/customers-with-transaction', async (req, res, next) => {
     const dueDate = type === 'udhaar' ? txnPayload.dueDate || addDaysISO(30, date) : null;
 
     if (!useMongo) {
-      const result = localStore.createCustomerWithTransaction(
+      const result = localStore.createCustomerWithTransaction(req.shop.id || req.shop._id,
         {
           name: custPayload.name,
           phone: custPayload.phone || '',
@@ -422,6 +481,7 @@ app.post('/api/customers-with-transaction', async (req, res, next) => {
     }
 
     const customer = await Customer.create({
+      shopId: req.shop._id,
       name: String(custPayload.name).trim(),
       phone: String(custPayload.phone || '').trim(),
       email: String(custPayload.email || '').trim().toLowerCase(),
@@ -431,6 +491,7 @@ app.post('/api/customers-with-transaction', async (req, res, next) => {
     });
 
     const transaction = await Transaction.create({
+      shopId: req.shop._id,
       customerId: customer._id,
       type,
       amount: Number(numAmount.toFixed(2)),
@@ -452,14 +513,14 @@ app.post('/api/customers-with-transaction', async (req, res, next) => {
 app.delete('/api/transactions/:id', async (req, res, next) => {
   try {
     if (!useMongo) {
-      const ok = localStore.deleteTransaction(req.params.id);
+      const ok = localStore.deleteTransaction(req.shop.id || req.shop._id, req.params.id);
       if (!ok) return res.status(404).json({ error: 'Transaction not found.' });
       return res.json({ ok: true, id: req.params.id });
     }
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ error: 'Invalid transaction ID.' });
     }
-    const deleted = await Transaction.findByIdAndDelete(req.params.id);
+    const deleted = await Transaction.findOneAndDelete({ _id: req.params.id, shopId: req.shop._id });
     if (!deleted) {
       return res.status(404).json({ error: 'Transaction not found.' });
     }
@@ -470,12 +531,12 @@ app.delete('/api/transactions/:id', async (req, res, next) => {
 });
 
 // Reminder History
-app.get('/api/reminders', async (_req, res, next) => {
+app.get('/api/reminders', async (req, res, next) => {
   try {
     if (!useMongo) {
-      return res.json(localStore.listReminders());
+      return res.json(localStore.listReminders(req.shop.id || req.shop._id));
     }
-    const logs = await ReminderLog.find().sort({ createdAt: 1 });
+    const logs = await ReminderLog.find({ shopId: req.shop._id }).sort({ createdAt: 1 });
     res.json(logs.map((r) => r.toJSON()));
   } catch (err) {
     next(err);
@@ -492,7 +553,7 @@ app.post('/api/reminders/send-email', async (req, res, next) => {
       statementNumber,
     } = req.body;
 
-    const snapshot = await getSnapshotData();
+    const snapshot = await getSnapshotData(req.shop);
     const customer = snapshot.customers.find((c) => c.id === customerId);
     if (!customer) {
       return res.status(404).json({ error: 'Customer not found.' });
@@ -509,6 +570,7 @@ app.post('/api/reminders/send-email', async (req, res, next) => {
 
     if (!customer.email) {
       const skippedLog = await persistReminderLog({
+        shopId: req.shop.id || req.shop._id,
         customerId: customer.id,
         customerName: customer.name,
         customerEmail: '',
@@ -551,6 +613,7 @@ app.post('/api/reminders/send-email', async (req, res, next) => {
     });
 
     const log = await persistReminderLog({
+      shopId: req.shop.id || req.shop._id,
       customerId: customer.id,
       customerName: customer.name,
       customerEmail: customer.email,
@@ -581,8 +644,13 @@ app.post('/api/reminders/send-email', async (req, res, next) => {
 
 app.post('/api/reminders', async (req, res, next) => {
   try {
+    const belongsToShop = useMongo
+      ? isValidObjectId(req.body.customerId) && await Customer.exists({ _id: req.body.customerId, shopId: req.shop._id })
+      : localStore.listCustomers(req.shop.id || req.shop._id).some((customer) => customer.id === req.body.customerId);
+    if (!belongsToShop) return res.status(404).json({ error: 'Customer not found.' });
     const log = await persistReminderLog({
       ...req.body,
+      shopId: req.shop.id || req.shop._id,
       date: req.body.date || todayISO(),
     });
     res.status(201).json(log);
@@ -591,15 +659,16 @@ app.post('/api/reminders', async (req, res, next) => {
   }
 });
 
-async function getSnapshotData() {
+async function getSnapshotData(shop) {
+  if (!shop) return { shopProfile: {}, customers: [], transactions: [], reminderHistory: [] };
   if (!useMongo) {
-    return localStore.bootstrap();
+    return localStore.bootstrap(shop.id || shop._id);
   }
   const [settings, customers, transactions, reminderHistory] = await Promise.all([
-    ShopSettings.findOne({ key: 'default' }).lean(),
-    Customer.find().sort({ createdAt: 1 }),
-    Transaction.find().sort({ date: -1, createdAt: -1 }),
-    ReminderLog.find().sort({ createdAt: 1 }),
+    ShopSettings.findOne({ shopId: shop._id }).lean(),
+    Customer.find({ shopId: shop._id }).sort({ createdAt: 1 }),
+    Transaction.find({ shopId: shop._id }).sort({ date: -1, createdAt: -1 }),
+    ReminderLog.find({ shopId: shop._id }).sort({ createdAt: 1 }),
   ]);
   return {
     shopProfile: {
@@ -617,9 +686,10 @@ async function getSnapshotData() {
 
 async function persistReminderLog(entry) {
   if (!useMongo) {
-    return localStore.logReminder(entry);
+    return localStore.logReminder(entry.shopId, entry);
   }
   const log = await ReminderLog.create({
+    shopId: entry.shopId,
     customerId: entry.customerId,
     customerName: String(entry.customerName || '').trim(),
     customerEmail: String(entry.customerEmail || '').trim(),
@@ -637,7 +707,7 @@ async function persistReminderLog(entry) {
     (entry.channel === 'email_manual' || entry.channel === 'email_auto') &&
     entry.status === 'sent'
   ) {
-    await Customer.findByIdAndUpdate(entry.customerId, {
+    await Customer.findOneAndUpdate({ _id: entry.customerId, shopId: entry.shopId }, {
       $set: { lastRemindedAt: entry.date || todayISO() },
     });
   }
@@ -645,20 +715,17 @@ async function persistReminderLog(entry) {
 }
 
 // Reset ledger back to the 4 seeded customers with zero balances
-app.post('/api/reset-ledger', async (_req, res, next) => {
+app.post('/api/reset-ledger', async (req, res, next) => {
   try {
-    if (!useMongo) {
-      return res.json(localStore.resetLedger());
-    }
+    if (!useMongo) return res.json(localStore.bootstrap(req.shop.id || req.shop._id));
     await Promise.all([
-      Transaction.deleteMany({}),
-      ReminderLog.deleteMany({}),
-      Customer.deleteMany({}),
+      Transaction.deleteMany({ shopId: req.shop._id }),
+      ReminderLog.deleteMany({ shopId: req.shop._id }),
+      Customer.deleteMany({ shopId: req.shop._id }),
     ]);
-    const customers = await Customer.insertMany(INITIAL_CUSTOMERS);
     const settings = await ShopSettings.findOneAndUpdate(
-      { key: 'default' },
-      { $setOnInsert: DEFAULT_SHOP_SETTINGS },
+      { shopId: req.shop._id },
+      { $setOnInsert: { ...DEFAULT_SHOP_SETTINGS, shopId: req.shop._id, key: String(req.shop._id), name: req.shop.shopName } },
       { upsert: true, new: true }
     );
     res.json({
@@ -669,7 +736,7 @@ app.post('/api/reset-ledger', async (_req, res, next) => {
         upiId: settings.upiId,
         defaultLanguage: settings.defaultLanguage,
       },
-      customers: customers.map((c) => c.toJSON()),
+      customers: [],
       transactions: [],
       reminderHistory: [],
     });

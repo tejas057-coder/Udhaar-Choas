@@ -1,101 +1,89 @@
-import {useState} from 'react';
-import {Mic, Plus, ArrowDownLeft, ArrowUpRight, Mail, ChevronRight} from 'lucide-react';
-import {formatINR, formatShortDate, diffDaysFromToday, addDaysISO} from '../utils/format';
+import {motion,useReducedMotion} from 'framer-motion';
+import {Mic,Plus,ArrowDownLeft,ArrowUpRight,Mail,ChevronRight,Users,Clock3} from 'lucide-react';
+import {formatINR,formatShortDate,diffDaysFromToday} from '../utils/format';
+import {lazy,Suspense} from 'react';
+const Activity=lazy(()=>import('./Activity'));
+import {Card,Counter,Initials,stagger,rise,Button,Table} from './UI';
 
-function Activity({transactions}) {
-  const [weeks,setWeeks]=useState(1);
-  const days=Array.from({length:7},(_,i)=>({
-    start:addDaysISO((i-7)*weeks+1), end:addDaysISO((i-6)*weeks), payment:0, udhaar:0
-  }));
-  for(const t of transactions){
-    const day=days.find(d=>t.date>=d.start && t.date<=d.end);
-    if(day) day[t.type]+=Number(t.amount);
-  }
-  const peak=Math.max(...days.flatMap(d=>[d.payment,d.udhaar]));
-  const unit=10**Math.floor(Math.log10(peak/4||1));
-  const step=Math.ceil(peak/4/unit)*unit;
-  return <section className="panel activity">
-    <header><h2>Transaction activity</h2>
-      <select aria-label="Activity period" value={weeks} onChange={e=>setWeeks(Number(e.target.value))}>
-        <option value="1">Last 7 days</option><option value="4">Last 28 days</option>
-      </select>
-    </header>
-    <div className="legend"><i/>Udhaar<i/>Payments</div>
-    {peak ? <div className="plot">
-      <div className="ticks">{[4,3,2,1,0].map(n=><span key={n}>{formatINR(n*step)}</span>)}</div>
-      <div className="bars">
-        {[0,25,50,75,100].map(y=><hr key={y} style={{top:y+'%'}}/>)}
-        {days.map(d=><div key={d.start} tabIndex={0}>
-          <i style={{height:d.udhaar/step*25+'%'}}/><i style={{height:d.payment/step*25+'%'}}/>
-          <span>{formatShortDate(d.end)}</span>
-          <aside>{weeks>1 && formatShortDate(d.start)+' – '}{formatShortDate(d.end)}<br/>Udhaar {formatINR(d.udhaar)}<br/>Payments {formatINR(d.payment)}</aside>
-        </div>)}
-      </div>
-    </div> : <p className="py-16 text-center text-muted">No entries in the last {weeks*7} days.</p>}
-  </section>
-}
-
-export default function DashboardView({transactions, stats:s, recentTransactions, priorityCustomers, customerMap,
+export default function DashboardView({transactions, stats:s, recentTransactions, priorityCustomers, customerMap, remainingTrialDays,
   onOpenVoice,onOpenAddUdhaar,onOpenRecordPayment,onSelectCustomer,onOpenReminder,onNavigate}) {
   const count=(n,noun='customer')=>n+' '+noun+(n===1?'':'s');
+  const reduced=useReducedMotion();
+  const total=s.totalOutstanding+s.totalCollected;
+  const percent=total?100*s.totalCollected/total:0;
   const metrics=[
-    ['Total outstanding',formatINR(s.totalOutstanding),count(s.activeDueCustomers)+' with dues','customers'],
-    ['Payments collected',formatINR(s.totalCollected),count(s.paymentCount,'payment')+' recorded','transactions'],
-    ['Overdue amount',formatINR(s.overdueAmount),count(s.overdueCustomers)+' overdue','recovery'],
-    ['Total customers',s.customerCount,count(s.customerCount-s.activeDueCustomers,'account')+' settled','customers']
+    ['Payments collected',s.totalCollected,count(s.paymentCount,'payment')+' recorded','transactions',ArrowDownLeft],
+    ['Overdue amount',s.overdueAmount,count(s.overdueCustomers)+' overdue','recovery',Clock3],
+    ['Total customers',s.customerCount,count(s.customerCount-s.activeDueCustomers,'account')+' settled','customers',Users]
   ];
-  return <div className="overview">
+  return <motion.div className="overview" initial="hidden" animate="visible" variants={stagger}>
     <div className="heading">
-      <div><h1>Dashboard</h1><p>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div>
+      <div><h1>Dashboard</h1><p>{new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}{Number.isFinite(remainingTrialDays)&&<span className="ml-2 font-medium text-[#214F38]">· {remainingTrialDays} trial day{remainingTrialDays===1?'':'s'} remaining</span>}</p></div>
       <div className="actions">
-        <button onClick={onOpenVoice}><Mic/>Voice entry</button>
-        <button onClick={()=>onOpenRecordPayment('')}><ArrowDownLeft/>Record payment</button>
-        <button onClick={()=>onOpenAddUdhaar('')}><Plus/>Add udhaar</button>
+        <Button onClick={onOpenVoice}><Mic/>Voice entry</Button>
+        <Button onClick={()=>onOpenRecordPayment('')}><ArrowDownLeft/>Record payment</Button>
+        <Button onClick={()=>onOpenAddUdhaar('')}><Plus/>Add udhaar</Button>
       </div>
     </div>
-    <div className="metrics panel">{metrics.map(([title,value,caption,target])=>
-      <button key={title} onClick={()=>onNavigate(target)}>{title}<strong>{value}</strong><small>{caption}</small></button>)}</div>
-    <div className="middle">
-      <Activity transactions={transactions}/>
-      <section className="panel follow">
-        <header><h2>Priority collections</h2><button onClick={()=>onNavigate('recovery')}>View all <ChevronRight/></button></header>
+    <motion.div variants={stagger} className="summaries">
+      <Button variants={rise} className="outstanding" onClick={()=>onNavigate('customers')}>
+        <svg aria-hidden="true" viewBox="0 0 164 144">
+          {Array.from({length:17},(_,i)=><path key={i} d={`M${i*7} -5 l65 65 -90 90`}/>)}
+        </svg>
+        <span>Total outstanding</span>
+        <Counter value={s.totalOutstanding}/>
+        <small>Collection progress <b>{Number(percent.toFixed(1))}%</b></small>
+        <span className="track"><motion.i initial={reduced?false:{scaleX:0}} animate={{scaleX:percent/100}} transition={{duration:.6}}/></span>
+      </Button>
+      {metrics.map(([title,value,caption,target,Icon])=>
+        <Button key={title} variants={rise} className="metric" onClick={()=>onNavigate(target)}>
+          <span><Icon size={17}/>{title}</span>
+          <Counter value={value} money={target!=='customers'}/><small>{caption}</small>
+        </Button>)}
+    </motion.div>
+    <motion.div variants={stagger} className="middle">
+      <Suspense fallback={<Card className="min-h-72" aria-busy="true"><header><h2>Transaction activity</h2></header></Card>}>
+        <Activity transactions={transactions}/>
+      </Suspense>
+      <Card className="follow">
+        <header><h2>Priority collections</h2><Button onClick={()=>onNavigate('recovery')}>View all <ChevronRight/></Button></header>
         {!priorityCustomers.length && <p className="text-center py-16 text-muted">All balances are settled.</p>}
         {priorityCustomers.map(c=><div key={c.id}>
-          <button onClick={()=>onSelectCustomer(c.id)}>
+          <Initials name={c.name}/><Button onClick={()=>onSelectCustomer(c.id)}>
             <span className="truncate">{c.name}</span>
             <small className={c.isOverdue?'text-overdue':'text-muted'}>{c.isOverdue?count(c.maxOverdueDays,'day')+' overdue':c.nextDueDate?'Due '+formatShortDate(c.nextDueDate):'No due date'}</small>
-          </button>
+          </Button>
           <b>{formatINR(c.balance)}</b>
-          <button aria-label={'Email reminder for '+c.name} title="Email reminder" onClick={()=>onOpenReminder(c)}><Mail size={16}/></button>
+          <Button aria-label={'Email reminder for '+c.name} title="Email reminder" onClick={()=>onOpenReminder(c)}><Mail size={16}/></Button>
         </div>)}
-      </section>
-    </div>
-    <section className="panel latest">
-      <header><h2>Recent transactions</h2><button onClick={()=>onNavigate('transactions')}>View all <ChevronRight/></button></header>
+      </Card>
+    </motion.div>
+    <Card className="latest">
+      <header><h2>Recent transactions</h2><Button onClick={()=>onNavigate('transactions')}>View all <ChevronRight/></Button></header>
       {recentTransactions.length === 0 ? (
             <div className="px-5 py-10 text-center">
               <p className="text-sm text-[#646B66]">No transactions recorded yet.</p>
-              <button
+              <Button
                 type="button"
                 onClick={() => onOpenAddUdhaar('')}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-[#1E4D3B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163A2C]"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-[#214F38] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#102C24]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add first entry
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="overflow-x-auto clean-scroll">
-              <table className="w-full text-left text-sm">
+              <Table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#ECEAE4] bg-[#FAF9F6] text-xs font-medium text-[#646B66]">
+                  <tr className="border-b border-[#E9EDE6] bg-[#F7F9F5] text-xs font-medium text-[#646B66]">
                     <th className="px-5 py-2.5">Customer</th>
                     <th className="px-4 py-2.5">Type</th>
-                    <th className="hidden px-4 py-2.5 sm:table-cell">Date</th>
+                    <th className="hidden px-4 py-2.5 sm:table-cell">Date</th><th className="hidden sm:table-cell">Status</th>
                     <th className="px-5 py-2.5 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#ECEAE4]">
+                <tbody className="divide-y divide-[#E9EDE6]">
                   {recentTransactions.map((txn) => {
                     const cust = customerMap[txn.customerId];
                     const isUdhaar = txn.type === 'udhaar';
@@ -107,16 +95,16 @@ export default function DashboardView({transactions, stats:s, recentTransactions
                     return (
                       <tr
                         key={txn.id}
-                        className="transition-colors hover:bg-[#FAF9F6]"
+                        className="transition-colors hover:bg-[#F7F9F5]"
                       >
                         <td className="px-5 py-3">
-                          <button
+                          <Button
                             type="button"
                             onClick={() => cust && onSelectCustomer(cust.id)}
-                            className="font-medium text-[#1F2421] hover:text-[#13674d] hover:underline"
+                            className="font-medium text-[#1C2923] hover:text-[#13674d] hover:underline"
                           >
                             {cust?.name || 'Unknown'}
-                          </button>
+                          </Button>
                           {txn.note && (
                             <p className="max-w-[200px] truncate text-xs text-[#646B66]">
                               {txn.note}
@@ -145,6 +133,11 @@ export default function DashboardView({transactions, stats:s, recentTransactions
                         <td className="hidden whitespace-nowrap px-4 py-3 text-xs text-[#646B66] sm:table-cell">
                           {formatShortDate(txn.date)}
                         </td>
+                        <td className="hidden sm:table-cell">
+                          <span className={'state '+(isPastDue?'late':isUdhaar&&cust?.unpaidUdhaarIds?.has(txn.id)?'pending':'')}>
+                            {isPastDue?'Overdue':!isUdhaar?'Received':cust?.unpaidUdhaarIds?.has(txn.id)?'Outstanding':'Settled'}
+                          </span>
+                        </td>
                         <td
                           className={`whitespace-nowrap px-5 py-3 text-right font-medium tabular-nums ${
                             isUdhaar ? 'text-[#a55326]' : 'text-[#13674d]'
@@ -157,9 +150,9 @@ export default function DashboardView({transactions, stats:s, recentTransactions
                     );
                   })}
                 </tbody>
-              </table>
+              </Table>
             </div>
           )}
-        </section>
-  </div>
+        </Card>
+  </motion.div>
 }

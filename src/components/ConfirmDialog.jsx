@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import {Button} from './UI';
+import {Overlay, Sheet} from './UI';
+import useDialog from './useDialog';
 import { AlertTriangle, Info, X } from 'lucide-react';
 
 export default function ConfirmDialog({
@@ -11,30 +13,22 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onCancel]);
+  const ref = useDialog(isOpen, onCancel);
 
-  if (!isOpen) return null;
 
   const isDanger = tone === 'danger';
 
   return (
-    <div
-      className="animate-backdrop fixed inset-0 z-[70] flex items-center justify-center bg-[#1F2421]/40 p-4"
+    <Overlay open={isOpen}><div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1C2923]/40 p-4"
       onClick={onCancel}
       role="alertdialog"
-      aria-modal="true"
+      ref={ref} tabIndex={-1} aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-desc"
     >
-      <div
-        className="animate-popup w-full max-w-sm rounded-lg border border-[#E5E2DC] bg-white p-5 shadow-lg"
+      <Sheet
+        className="w-full max-w-sm rounded-lg border border-[#DDE3D9] bg-white p-5 shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -43,7 +37,7 @@ export default function ConfirmDialog({
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${
                 isDanger
                   ? 'bg-[#FEF3F2] text-[#B42318]'
-                  : 'bg-[#EDF3F0] text-[#1E4D3B]'
+                  : 'bg-[#EDF4E8] text-[#214F38]'
               }`}
             >
               {isDanger ? (
@@ -55,7 +49,7 @@ export default function ConfirmDialog({
             <div>
               <h3
                 id="confirm-dialog-title"
-                className="text-sm font-semibold text-[#1F2421]"
+                className="text-sm font-semibold text-[#1C2923]"
               >
                 {title}
               </h3>
@@ -67,25 +61,25 @@ export default function ConfirmDialog({
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
             onClick={onCancel}
-            className="rounded p-1 text-[#8B908C] hover:bg-[#F7F6F2] hover:text-[#1F2421]"
-            autoFocus aria-label="Close confirmation"
+            className="rounded p-1 text-[#8B908C] hover:bg-[#F5F6F1] hover:text-[#1C2923]"
+            aria-label="Close confirmation"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="mt-5 flex items-center justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-[#E5E2DC] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1F2421] transition-colors hover:bg-[#F7F6F2]"
+            className="rounded-md border border-[#DDE3D9] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1C2923] transition-colors hover:bg-[#F5F6F1]"
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => {
               onConfirm();
@@ -95,13 +89,13 @@ export default function ConfirmDialog({
             className={`rounded-md px-3.5 py-1.5 text-xs font-medium text-white transition-colors ${
               isDanger
                 ? 'bg-[#B42318] hover:bg-[#931C13]'
-                : 'bg-[#1E4D3B] hover:bg-[#163A2C]'
+                : 'bg-[#214F38] hover:bg-[#102C24]'
             }`}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </Sheet>
+    </div></Overlay>
   );
 }
